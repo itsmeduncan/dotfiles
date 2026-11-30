@@ -4,7 +4,7 @@ Personal coding preferences that apply to all projects.
 
 ## Environment
 
-- macOS Apple Silicon, zsh, Ghostty terminal, tmux
+- macOS Apple Silicon, zsh, Rex terminal, tmux
 - Editor: Neovim (aliased as `vim` and `vi`)
 - Package managers: Homebrew, mise (runtimes), uv (Python), pnpm (Node.js)
 - Git: delta pager, rebase workflow, `gh` CLI for GitHub

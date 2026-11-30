@@ -30,11 +30,20 @@ symlinks_run() {
   # ~/.config/* symlinks
   link "$DOTFILES_DIR/config/nvim" "$HOME/.config/nvim"
   link "$DOTFILES_DIR/config/yazi" "$HOME/.config/yazi"
-  link "$DOTFILES_DIR/config/ghostty/config" "$HOME/.config/ghostty/config"
   link "$DOTFILES_DIR/config/bat/config" "$HOME/.config/bat/config"
   link "$DOTFILES_DIR/config/uv" "$HOME/.config/uv"
   link "$DOTFILES_DIR/config/opencode/opencode.json" \
     "$HOME/.config/opencode/opencode.json"
+
+  # Ghostty left the repo for Rex. Remove the link it left, which now dangles.
+  local stale="$HOME/.config/ghostty/config"
+  if [ -L "$stale" ] && [ "$(readlink "$stale")" = "$DOTFILES_DIR/config/ghostty/config" ]; then
+    if [ "${CHECK_MODE:-0}" = "1" ]; then
+      warn "stale link $stale (run ./install.sh --only=symlinks)"
+    else
+      run "rm $stale (stale Ghostty link)" rm "$stale"
+    fi
+  fi
 
   # pnpm config lives under ~/Library/Preferences on macOS
   link "$DOTFILES_DIR/config/pnpm" "$HOME/Library/Preferences/pnpm"

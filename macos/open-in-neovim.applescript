@@ -3,25 +3,31 @@
 -- lib/macos.sh compiles this to ~/Applications/Open in Neovim.app with
 -- `osacompile`, stamps it with a stable bundle id, and registers it as the
 -- default .md app via `duti`. Opening a markdown file (Finder double-click,
--- `open foo.md`, a link handoff) launches nvim on it in a new Ghostty window.
--- Launching the app with no file just opens nvim in a fresh Ghostty window.
+-- `open foo.md`, a link handoff) opens nvim on it in a new Rex tab, in the
+-- file's folder. Launching the app with no file opens nvim in a new Rex tab.
 --
--- Why the shell wrapper: Ghostty's `-e` execs its command through
--- `/usr/bin/login` with a minimal PATH, so a bare `nvim` isn't found (it's
--- mise-managed) and, even if it were, nvim would miss its tooling (ripgrep,
--- language servers, node for markdown-preview). Routing through
+-- Why the shell wrapper: nvim is mise-managed and needs its tooling (ripgrep,
+-- language servers, node for markdown-preview) on PATH. Routing through
 -- `/bin/zsh -ilc 'exec nvim "$@"'` sources the full login+interactive
--- environment first, so nvim launches exactly as it would from the terminal.
+-- environment first, so nvim starts exactly as it does from the terminal,
+-- whatever environment Rex's `run command` gives the line.
 --
 -- Edit this source, then re-run `./install.sh --only=macos` to rebuild the app.
 
 on open theFiles
 	repeat with f in theFiles
 		set p to POSIX path of f
-		do shell script "open -na Ghostty --args -e /bin/zsh -ilc 'exec nvim \"$@\"' nvim " & quoted form of p
+		set d to do shell script "dirname " & quoted form of p
+		tell application "Rex"
+			activate
+			run command "/bin/zsh -ilc 'exec nvim \"$@\"' nvim " & quoted form of p at d
+		end tell
 	end repeat
 end open
 
 on run
-	do shell script "open -na Ghostty --args -e /bin/zsh -ilc 'exec nvim'"
+	tell application "Rex"
+		activate
+		run command "/bin/zsh -ilc 'exec nvim'"
+	end tell
 end run

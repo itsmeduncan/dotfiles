@@ -1,4 +1,4 @@
-# Vantablack OLED — pure black bg, teal accent matching nvim/tmux/ghostty
+# Vantablack OLED — pure black bg, teal accent matching nvim/tmux
 
 [manager]
 cwd = { fg = "#7a9f9f" }

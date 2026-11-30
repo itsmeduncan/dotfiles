@@ -25,14 +25,14 @@ The installer is idempotent and skips already-satisfied work (Brewfile check, nv
 
 `install.sh` is a thin orchestrator over phase modules in `lib/`:
 
-- **brew** — install [Homebrew](https://brew.sh) if missing, then sync the [`Brewfile`](Brewfile): a slim set of things mise can't manage (tmux, postgresql@18, watchman, zsh plugins, mosh/nmap/wget, tlrc (`tldr`), yazi, git-absorb, cocoapods) plus GUI casks (Ghostty, OrbStack, 1Password + CLI, Slack, Notion, Tailscale, LM Studio, gcloud-cli, MesloLGS Nerd Font)
-- **symlinks** — all dotfiles to `$HOME`; config dirs (`nvim`, `yazi`, `uv`, `bat`, `ghostty`, `opencode`) to `~/.config/`; `pnpm` to `~/Library/Preferences/`; `bin/` utilities to `~/.dotfiles/bin/`
+- **brew** — install [Homebrew](https://brew.sh) if missing, then sync the [`Brewfile`](Brewfile): a slim set of things mise can't manage (tmux, postgresql@18, watchman, zsh plugins, mosh/nmap/wget, tlrc (`tldr`), yazi, git-absorb, cocoapods) plus GUI casks (OrbStack, 1Password + CLI, Slack, Notion, Tailscale, LM Studio, gcloud-cli, MesloLGS Nerd Font)
+- **symlinks** — all dotfiles to `$HOME`; config dirs (`nvim`, `yazi`, `uv`, `bat`, `opencode`) to `~/.config/`; `pnpm` to `~/Library/Preferences/`; `bin/` utilities to `~/.dotfiles/bin/`
 - **mise** — symlink [`mise.toml`](mise.toml) to `~/.config/mise/config.toml`, then install everything declared there via [mise](https://mise.jdx.dev): all language runtimes (Node, Python, Ruby, Go, Java, Bun) plus most CLI tools (neovim, eza, bat, ripgrep, fd, zoxide, fzf, delta, direnv, gh, lazygit, pre-commit, uv, pnpm, just, jq, yq, hyperfine, dust, bottom, tokei, awscli, terraform, opencode, swiftlint, atuin, pi-coding-agent)
 - **agents** — shared agent skills from `agents/skills/` to `~/.claude/skills`, `~/.agents/skills`, and `~/.pi/agent/skills`; Claude Code config to `~/.claude/`
 - **runtimes** — oh-my-zsh, [Rust](https://rustup.rs) via rustup, [tpm](https://github.com/tmux-plugins/tpm) + tmux plugins, Neovim plugins via lazy.nvim
 - **android** — Android SDK via Homebrew commandlinetools (only when missing)
 - **macos** — productivity defaults (key repeat, Finder, Dock; version-aware, diff-before-write), application firewall
-- **ssh** — generate an ed25519 key if missing (passphrase-protected by default)
+- **ssh** — generate an ed25519 key if missing (passphrase-protected by default); offer one key per git host (GitHub, GitLab, Codeberg, Bitbucket), write its `~/.ssh/config.d/git-<name>.conf`, upload it with `gh`/`glab` when logged in or copy it and open the host's SSH-keys page, then verify with `ssh -T`
 
 ## Reproducibility
 
@@ -332,12 +332,12 @@ never needs `-u origin`.
 
 ### macOS
 
-| Action                        | Behavior                                                                                                                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open any `.md` file in Finder | Opens in Neovim in a **new Ghostty window**, via `~/Applications/Open in Neovim.app` (compiled from [`macos/open-in-neovim.applescript`](macos/open-in-neovim.applescript), wired up with `duti`) |
-| `⌥` in the terminal           | Sends Alt/Meta — [`config/ghostty/config`](config/ghostty/config) sets `macos-option-as-alt = true`, which is what makes tmux's `M-1`…`M-5` and fzf's `M-c` work                                  |
+| Action                        | Behavior                                                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Open any `.md` file in Finder | Opens in Neovim in a **new Rex tab**, via `~/Applications/Open in Neovim.app` (compiled from [`macos/open-in-neovim.applescript`](macos/open-in-neovim.applescript), wired up with `duti`) |
+| `⌥` in the terminal           | Must reach the shell as Alt/Meta (check this in Rex's settings): that is what makes tmux's `M-1`…`M-5` and fzf's `M-c` work                                                                |
 
-Ghostty and yazi otherwise run on their default keymaps — neither config
+Rex and yazi otherwise run on their default keymaps — neither config
 overrides any bindings.
 
 ---
@@ -350,7 +350,6 @@ overrides any bindings.
 | [`config/nvim/init.lua`](config/nvim/init.lua)       | Every Neovim mapping, including per-plugin `keys` tables and `LspAttach` maps |
 | [`zshrc`](zshrc)                                     | Aliases, shell functions, fzf env, oh-my-zsh plugin list                      |
 | [`gitconfig`](gitconfig)                             | Git aliases and workflow defaults                                             |
-| [`config/ghostty/config`](config/ghostty/config)     | Terminal-level key behavior (`macos-option-as-alt`)                           |
 | [`config/yazi/keymap.toml`](config/yazi/keymap.toml) | Empty — yazi runs on defaults                                                 |
 
 Adding a binding? Add it to the owning file **and** to the matching table here.

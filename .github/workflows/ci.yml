@@ -58,6 +58,9 @@ jobs:
       - name: Hook scripts behave
         run: bash claude/hooks/test-hooks.sh
 
+      - name: ssh phase behaves
+        run: bash lib/test-ssh.sh
+
       - name: .tool-versions in sync with mise.toml
         run: bin/sync-tool-versions --check
 

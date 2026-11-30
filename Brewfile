@@ -46,7 +46,8 @@ brew "duti" # sets the macOS default app for .md → the "Open in Neovim" wrappe
 brew "cocoapods"
 
 # --- GUI applications ---
-cask "ghostty"
+# Terminal: Rex (superlogical.com), invite-only beta with no cask. The macos
+# phase checks for /Applications/Rex.app.
 cask "orbstack"
 cask "1password"
 cask "1password-cli" # required for SSH-agent commit signing (see gitconfig)

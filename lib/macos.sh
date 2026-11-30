@@ -82,6 +82,7 @@ macos_run() {
   set_default com.apple.driver.AppleBluetoothMultitouch.trackpad Clicking -bool true
 
   macos_firewall
+  macos_rex
   macos_markdown_handler
 
   if [ "$_DEFAULTS_CHANGED" = true ] && [ "${DRY_RUN:-0}" != "1" ] \
@@ -92,7 +93,26 @@ macos_run() {
   fi
 }
 
-# Make nvim (in a new Ghostty window) the default macOS app for markdown files.
+# Rex is the terminal. It is an invite-only beta with no Homebrew cask, so the
+# installer can only check for it. A missing Rex is a note, not a warning: CI
+# runners cannot have it.
+_REX_APP="/Applications/Rex.app"
+_REX_CLI="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+
+macos_rex() {
+  if [ ! -d "$_REX_APP" ]; then
+    log "Rex is not installed. Join the beta at https://www.superlogical.com/updates/public-testing-beginning, then install it from the invite."
+    return 0
+  fi
+  ok "Rex installed"
+  # Rex's own TERM (xterm-rex) tells tmux about true color. Rex installs the
+  # entry itself, and its setup also adds an ssh guard, so leave it to dg.
+  if [ -x "$_REX_CLI" ] && ! "$_REX_CLI" terminfo status 2>/dev/null | grep -q '^term: xterm-rex'; then
+    log "Rex's terminfo entry is not set up. To set it up, run: \"$_REX_CLI\" terminfo setup"
+  fi
+}
+
+# Make nvim (in a new Rex tab) the default macOS app for markdown files.
 # Compiles macos/open-in-neovim.applescript to a wrapper .app, stamps it with a
 # stable bundle id, and points every markdown UTI + extension at it via duti.
 # Idempotent: the app is only recompiled when the source changes; duti -s is a
@@ -156,7 +176,7 @@ macos_markdown_handler() {
   local x
   for x in $utis; do duti -s "$bundle_id" "$x" all 2>/dev/null || true; done
   for x in $exts; do duti -s "$bundle_id" ".$x" all 2>/dev/null || true; done
-  ok "markdown default app → nvim in Ghostty"
+  ok "markdown default app → nvim in Rex"
 }
 
 macos_firewall() {
