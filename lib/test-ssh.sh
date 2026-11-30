@@ -2,6 +2,9 @@
 # Behavior tests for the git-host SSH keys in lib/ssh.sh. Runs in a throwaway
 # HOME with stub gh, ssh, ssh-add, pbcopy and open; ssh-keygen is real.
 # Run: bash lib/test-ssh.sh
+# The expect checks are eval'd strings: they expand later, on purpose (SC2016),
+# and the variables they read look unused to shellcheck (SC2034).
+# shellcheck disable=SC2016,SC2034
 set -u
 
 DOTFILES_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -87,7 +90,7 @@ run_ssh >/dev/null 2>&1 </dev/null
 expect "a normal run repairs the host block" '[ "$(cat "$conf")" = "$before" ]'
 
 # 6. gh not logged in: copy the key and open the page instead.
-rm -rf "$TMP/home"
+rm -rf "${TMP:?}/home"
 mkdir -p "$TMP/home"
 : >"$CALLS"
 stub gh 'exit 1'
@@ -98,7 +101,7 @@ expect "without gh login, opens the GitHub page" 'grep -q "^open https://github.
 expect "without gh login, does not upload" '! grep -q "^gh ssh-key add" "$CALLS"'
 
 # 7. A failed ssh -T warns with the command to check it.
-rm -rf "$TMP/home"
+rm -rf "${TMP:?}/home"
 mkdir -p "$TMP/home"
 stub gh 'exit 0'
 stub ssh 'echo "git@github.com: Permission denied (publickey)."; exit 255'
