@@ -57,6 +57,7 @@ cask "obsidian" # markdown notes vault at ~/notes/ (also edited via obsidian.nvi
 cask "tailscale-app"
 cask "lm-studio"
 cask "gcloud-cli"
+cask "keepingyouawake" # menu-bar keep-awake (Caffeine replacement); auto-updates itself
 
 # --- Fonts ---
 cask "font-meslo-lg-nerd-font"
