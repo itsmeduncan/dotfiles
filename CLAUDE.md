@@ -13,15 +13,14 @@ Personal dotfiles for macOS (Apple Silicon). Managed by symlinks via `install.sh
 All files in the repo root get symlinked to `~/.<filename>` by `install.sh`.
 
 - **Shell:** `zshrc` (primary shell config, oh-my-zsh + Spaceship), `zprofile` (env vars, PATH). When `CLAUDECODE=1` (Claude Code's Bash tool snapshots this config), `zshrc` skips the human-only parts — Spaceship, autosuggestions, syntax highlighting, atuin, the tmux window hook, and the eza/bat/dust/btm aliases — so agents get stock coreutils. A `claude` function (the marked `claude-accounts` block) picks the Claude Code account by directory from the overlay's `claude-accounts` map (see "Machine-local overlay") (`<name> <directory> <config-dir>` per line, first match wins); outside every mapped directory it uses the default `~/.claude`. `claude-<name>` forces a mapped account and `claude-personal` the default. Each extra config dir is machine-local too. `zshrc` also exports `DOTFILES_LOCAL` and, when the overlay has `opencode.json`, `OPENCODE_CONFIG`.
-- **SSH:** `ssh/tailnet.conf` — settings for tailnet hosts (hosts tagged `tailnet` by the overlay's `ssh/tailnet-hosts.conf`, and `100.64.0.0/10`): the on-disk key instead of the 1Password agent (which locks mid-session), and `ControlMaster` connection reuse (~380 ms → ~20 ms per command). The ssh phase links it (and the overlay file, as `00-tailnet-hosts.conf`, when present) to `~/.ssh/config.d/` and prepends `Include ~/.ssh/config.d/*.conf` to `~/.ssh/config`, which stays untracked: this repo is public and that file holds host IPs.
+- **SSH:** One key per git host (`~/.ssh/id_ed25519_<github|gitlab|codeberg|bitbucket>`): the ssh phase offers each host once (a 'no' is kept in `~/.local/state/dotfiles/ssh-git-hosts-declined`), writes `~/.ssh/config.d/git-<name>.conf` (the on-disk key, never the 1Password agent; a passphrase is stored in the Keychain), uploads the public key with `gh` or `glab` when logged in (otherwise copies it and opens the host's SSH-keys page), and verifies with `ssh -T`. `lib/test-ssh.sh` tests it in CI. `ssh/tailnet.conf` — settings for tailnet hosts (hosts tagged `tailnet` by the overlay's `ssh/tailnet-hosts.conf`, and `100.64.0.0/10`): the on-disk key instead of the 1Password agent (which locks mid-session), and `ControlMaster` connection reuse (~380 ms → ~20 ms per command). The ssh phase links it (and the overlay file, as `00-tailnet-hosts.conf`, when present) to `~/.ssh/config.d/` and prepends `Include ~/.ssh/config.d/*.conf` to `~/.ssh/config`, which stays untracked: this repo is public and that file holds host IPs.
 - **Git:** `gitconfig` (aliases, delta pager, modern defaults), `gitignore` (global ignores including AI tools), `gitmessage` (commit template)
 - **Editor:** `config/nvim/init.lua` (Neovim primary editor, lazy.nvim + LSP), `vimrc` (legacy Vim config with vim-plug), `.editorconfig` (cross-editor formatting)
-- **Terminal:** `tmux.conf` (tmux with tpm, mouse, clipboard, Ghostty terminal overrides)
+- **Terminal:** `tmux.conf` (tmux with tpm, mouse, clipboard, Rex terminal overrides). The terminal is Rex (Superlogical, built on libghostty): an invite-only beta with no Homebrew cask, so the macos phase only checks for `/Applications/Rex.app` and prints the `rex terminfo setup` command when its `xterm-rex` entry is missing. Rex keeps its settings in the app and `~/.config/rex/init.lua` (key bindings), which this repo does not track yet
 - **Utilities:** `bin/weather`, `bin/battery`, `bin/pomodoro-status` (custom scripts used in tmux status bar)
-- **Markdown:** nvim is the editor everywhere (`$EDITOR`); `glow` renders it in the terminal (`mdr` shell function — paged render, or no-arg cwd browser; `md` stays oh-my-zsh's `mkdir -p`). On macOS, `.md` files open in nvim (in a new Ghostty window) via `macos/open-in-neovim.applescript` — `lib/macos.sh` compiles it to `~/Applications/Open in Neovim.app` and points markdown at it with `duti`.
+- **Markdown:** nvim is the editor everywhere (`$EDITOR`); `glow` renders it in the terminal (`mdr` shell function — paged render, or no-arg cwd browser; `md` stays oh-my-zsh's `mkdir -p`). On macOS, `.md` files open in nvim (in a new Rex tab, through Rex's AppleScript `run command`) via `macos/open-in-neovim.applescript` — `lib/macos.sh` compiles it to `~/Applications/Open in Neovim.app` and points markdown at it with `duti`.
 - **Yazi:** `config/yazi/` (keymap, theme, and yazi config — symlinked to `~/.config/yazi/`)
 - **Bat:** `config/bat/config` (theme + style — symlinked to `~/.config/bat/config`)
-- **Ghostty:** `config/ghostty/config` (terminal config — symlinked to `~/.config/ghostty/config`)
 - **Opencode:** `config/opencode/opencode.json` (opencode CLI agent config — symlinked to `~/.config/opencode/`)
 - **Shared skills:** `agents/skills/` (workflow skills shared across all AI tools — symlinked to `~/.agents/skills`, `~/.pi/agent/skills`, and `~/.claude/skills`). Plain directories only — no submodules, no cross-repo symlinks. Eleven locally authored workflow skills plus a vendored Cloudflare/web-platform pack.
 - **Claude Code:** `claude/CLAUDE.md` (profile-wide instructions), `claude/settings.json` (permissions, plugins, hooks), `claude/agents/` (reusable agents), `claude/rules/` (path-scoped rules), `claude/hooks/` (lifecycle hooks), `claude/statusline.sh`. `claude/skills` is a symlink → `../agents/skills`.
@@ -50,7 +49,7 @@ All files in the repo root get symlinked to `~/.<filename>` by `install.sh`.
 - **Mobile:** cocoapods, swiftlint (iOS); Android SDK + commandlinetools (Android)
 - **Cloud & infra:** awscli, terraform, gcloud-cli (Google Cloud CLI)
 - **Networking:** mosh, nmap
-- **GUI apps (casks):** Ghostty, OrbStack, 1Password + 1Password CLI, Slack, Notion, Obsidian, Tailscale, LM Studio, gcloud-cli, MesloLGS Nerd Font (supplies the glyphs the tmux status bar and nvim devicons rely on), Android commandlinetools
+- **GUI apps (casks):** OrbStack, 1Password + 1Password CLI, Slack, Notion, Obsidian, Tailscale, LM Studio, gcloud-cli, KeepingYouAwake, MesloLGS Nerd Font (supplies the glyphs the tmux status bar and nvim devicons rely on), Android commandlinetools
 - **Git workflow:** gh (GitHub CLI), pre-commit (hook framework), git-absorb (auto-fixup commits)
 
 ## Git config highlights
@@ -102,7 +101,7 @@ Primary editor (`nvim`). Config at `config/nvim/init.lua`, symlinked to `~/.conf
 Managed by tpm (tmux plugin manager). Config at `tmux.conf`.
 
 - Plugins: tmux-sensible (sensible defaults), tmux-yank (clipboard integration), tmux-pomodoro-plus (Pomodoro timer)
-- Ghostty terminal support: RGB color override, passthrough enabled
+- Rex terminal support: RGB color override for `xterm-rex`, passthrough enabled
 - Vim-style pane navigation (`C-h/j/k/l`) via vim-tmux-navigator integration
 - Status bar: session name (turns amber while prefix is armed), window tabs, weather, battery (red when low), date/time
 - Quick Claude Code pane: `prefix C` (30% right split)
