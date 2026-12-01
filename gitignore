@@ -123,3 +123,5 @@ local.properties
 .claude/.toolkit-setup-done
 .claude/.claude-agents.conf
 # <<< claude-agents managed <<<
+
+**/.claude/settings.local.json

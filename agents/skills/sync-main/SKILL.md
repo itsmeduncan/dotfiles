@@ -33,11 +33,13 @@ current tip.
    changes, or is the working directory of a running process (a builder, a
    precheck, another agent).
 4. Treats a branch as finished only when its content is already on main: it is
-   an ancestor of main; `git cherry` shows no `+` commit; or merging it would
-   leave main's tree unchanged (a squash merge). Matching commit subjects and a
-   `[gone]` upstream are not evidence. A finished worktree is removed with its
-   branch, without `--force`; a finished branch is deleted. Branches named
-   `main`, `master` or `*release*` are never touched.
+   an ancestor of main; `git cherry` shows no `+` commit; merging it would leave
+   main's tree unchanged; its whole diff is one patch already on main (a squash
+   merge, even after main later rewrote the touched files); or its tip is the
+   head of a merged GitHub PR (via `gh`, when available). Matching commit
+   subjects and a `[gone]` upstream are not evidence. A finished worktree is
+   removed with its branch, without `--force`; a finished branch is deleted.
+   Branches named `main`, `master` or `*release*` are never touched.
 5. Prints a report. It lists a removal only when git did it. It never prompts.
 
 If the report is wrong — it removed or kept the wrong thing — add the case to
