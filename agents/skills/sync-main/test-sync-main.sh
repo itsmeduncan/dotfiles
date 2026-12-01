@@ -57,6 +57,15 @@ commit p.txt pick "pick me"
 git checkout -q main
 git cherry-pick picked >/dev/null
 
+# Squash-merged, then main rewrote the file the branch touched. merge-tree
+# resurrects the old copy, so content_landed misses it; squash_landed catches
+# the branch's whole diff as a patch already on main.
+git checkout -q -b squash-rewritten main
+commit sr.txt original "sr change"
+git checkout -q main
+git merge -q --squash squash-rewritten && git commit -q -m "Squash: squash-rewritten"
+git rm -q sr.txt && git commit -q -m "Later: drop sr.txt"
+
 git worktree add -q -b wt-merged ../wt-merged main # clean worktree, merged
 
 # Must be KEPT.
@@ -118,7 +127,7 @@ check "dry run changes nothing" '[ "$before" = "$after" ]'
 bash "$script" >"$root/run.out" 2>&1 || fail "script exited non-zero"
 
 has_branch() { git show-ref --verify --quiet "refs/heads/$1"; }
-for b in merged squashed picked wt-merged; do
+for b in merged squashed picked squash-rewritten wt-merged; do
   check "removes finished branch $b" '! has_branch "$b"'
 done
 check "removes clean merged worktree" '[ ! -d ../wt-merged ]'
@@ -134,7 +143,7 @@ check "main fast-forwarded to origin" '[ "$(git rev-parse main)" = "$(git rev-pa
 check "uncommitted edit kept in place" 'grep -q "local edit" README.md'
 check "untracked file kept in place" '[ -f untracked-note.txt ]'
 check "no stash created" '[ -z "$(git stash list)" ]'
-check "report lists 4 removals" 'grep -q "^Removed (4):" "$root/run.out"'
+check "report lists 5 removals" 'grep -q "^Removed (5):" "$root/run.out"'
 
 # --- second run is a no-op ----------------------------------------------------
 bash "$script" >"$root/run2.out" 2>&1

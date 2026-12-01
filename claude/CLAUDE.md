@@ -70,6 +70,8 @@ Every project's memory relearned these rules after dg corrected them. They apply
   - Keep each paragraph to one topic. Use 6 sentences or fewer.
   - The only exception is when the user explicitly asks for a different format or a long-form artifact.
 - Be direct. Skip preamble.
+- **Never suggest clearing or a fresh session.** Do not recommend `/clear`, a new session, or a handoff "to save context," even when a context-guard hook fires. dg decides when to clear. Do not mention context cost.
+- **Never guess a cause you can check.** When a log, a state file, or a command can tell you why something failed, read it before you assert, theorize, or ask. Do not hand dg a theory, a stale reading, or an action that may not exist. Diagnose from the source, then act. After two failed attempts at a fix, go read the actual logs, not a third guess.
 - When proposing changes, explain the tradeoff, not just the benefit.
 - If something is broken, say what's broken and fix it. Don't ask permission to fix obvious bugs.
 - When a choice is dg's to make, ask with `AskUserQuestion` and give a recommendation. When it is yours, choose, say why in one line, and continue: no option menus.

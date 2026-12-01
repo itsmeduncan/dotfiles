@@ -6,9 +6,11 @@
 # Safety rules (each one is a case in test-sync-main.sh):
 # - Never stash, and never discard uncommitted or untracked work.
 # - A branch is finished only when its CONTENT is already on main: an ancestor,
-#   every patch already on main (`git cherry`), or merging it would leave main's
-#   tree unchanged (catches squash merges). Commit subjects and a `[gone]`
-#   upstream are NOT evidence: both deleted unmerged work.
+#   every patch already on main (`git cherry`), merging it would leave main's
+#   tree unchanged, its whole diff is one patch already on main (catches a
+#   squash merge even after main rewrote the touched files), or its tip is the
+#   head of a merged GitHub PR (`gh`, when available). Commit subjects and a
+#   `[gone]` upstream are NOT evidence: both deleted unmerged work.
 # - Keep a worktree that is locked, detached, has tracked OR untracked changes,
 #   or is the working directory of a running process.
 # - Report "Removed" only for a command that succeeded.
@@ -80,11 +82,47 @@ in_use() {
 }
 
 # Merging $1 into $main would produce exactly $main's tree: everything on the
-# branch is already on main, even when it landed as a squash merge.
+# branch is already on main, even when it landed as a squash merge. This misses
+# a squash whose files $main later rewrote, because the 3-way merge resurrects
+# the branch's old copies; squash_landed covers that.
 content_landed() {
   local merged
   merged=$(git merge-tree --write-tree "$main" "$1" 2>/dev/null) || return 1
   [ "$(printf '%s\n' "$merged" | head -1)" = "$(git rev-parse "$main^{tree}")" ]
+}
+
+# The branch's whole diff against its merge-base, as one synthetic commit. When
+# $main already holds that exact patch, the branch landed as a squash merge,
+# even after $main moved on and rewrote the files the branch touched. A branch
+# that carries extra unmerged work has a different combined patch, so this
+# keeps it. Patch-id based, so it needs no network.
+squash_landed() {
+  local base synth res
+  base=$(git merge-base "$main" "$1" 2>/dev/null) || return 1
+  synth=$(git commit-tree "$1^{tree}" -p "$base" -m _ 2>/dev/null) || return 1
+  res=$(git cherry "$main" "$synth" 2>/dev/null) || return 1
+  [ "${res%% *}" = "-" ]
+}
+
+# The branch tip is the head commit of a merged GitHub PR: the one signal that
+# survives a squash which shifted every patch id. Needs `gh`, a GitHub remote
+# and network; $merged_heads is loaded once at startup and stays empty without
+# them, so this returns false and the git-only checks above decide.
+merged_pr() {
+  [ -n "$merged_heads" ] || return 1
+  local tip
+  tip=$(git rev-parse --verify --quiet "$1" 2>/dev/null) || return 1
+  grep -qxF "$tip" <<<"$merged_heads"
+}
+
+# The heads of every merged PR, one SHA per line. One `gh` call for the whole
+# run; empty when gh is missing, unauthenticated, offline or the remote is not
+# GitHub.
+merged_heads=""
+load_merged_heads() {
+  command -v gh >/dev/null 2>&1 || return 0
+  merged_heads=$(gh pr list --state merged --limit 1000 \
+    --json headRefOid --jq '.[].headRefOid' 2>/dev/null) || merged_heads=""
 }
 
 # The skill's "finished" test: any one of these means the work landed.
@@ -95,7 +133,9 @@ finished() {
   if cherry=$(git cherry "$main" "$br" 2>/dev/null); then
     grep -q '^+' <<<"$cherry" || return 0
   fi
-  content_landed "$br"
+  content_landed "$br" && return 0
+  squash_landed "$br" && return 0
+  merged_pr "$br"
 }
 
 unique_subjects() {
@@ -194,6 +234,7 @@ top=$(main_checkout)
 cd "$top" || die "cannot cd to the main checkout $top"
 main=$(default_branch)
 cwds=$(process_cwds)
+load_merged_heads
 
 update_main
 clean_worktrees

@@ -6,6 +6,10 @@ All notable changes to this repo, in human terms. Format: [Keep a Changelog](htt
 
 ### Added
 
+- **`/sync-main` finds two more kinds of landed branch** — a squash merge whose files main later rewrote (the branch's whole diff, as one synthetic commit, is a patch already on main) and a branch whose tip is the head of a merged GitHub PR (one `gh pr list` call; skipped without `gh` or network). `test-sync-main.sh` covers the squash case.
+- **`claude/rules/changes.md`** — a global rule: one directive is one branch and one change; split only for a named external blocker.
+- **Two Communication rules in `claude/CLAUDE.md`** — never suggest `/clear` or a fresh session, and never guess a cause that a log, state file or command can show.
+- **`claude/settings.json`** — pins `model` to `claude-opus-4-8`, sets `theme: auto` and `autoCompactEnabled: true`; the global `gitignore` ignores every `.claude/settings.local.json`.
 - **One SSH key per git host** — the ssh phase offers a key for GitHub, GitLab, Codeberg and Bitbucket (`~/.ssh/id_ed25519_<name>`), once per host. It writes `~/.ssh/config.d/git-<name>.conf` (on-disk key, never the 1Password agent; a passphrase goes into the Keychain), uploads the public key with `gh` or `glab` when logged in, else copies it and opens the host's SSH-keys page, and verifies with `ssh -T`. `lib/test-ssh.sh` runs in CI.
 - **KeepingYouAwake** — the `keepingyouawake` cask (menu-bar keep-awake, the open-source Caffeine replacement) is in the Brewfile.
 - **Rex replaces Ghostty** — the `ghostty` cask and `config/ghostty/config` are gone (the symlinks phase removes the stale link). Rex has no cask, so the macos phase checks for `/Applications/Rex.app` and prints the `rex terminfo setup` command; tmux sets RGB for `xterm-rex`; `.md` files open in nvim in a new Rex tab.
