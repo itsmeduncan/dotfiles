@@ -6,6 +6,7 @@ All notable changes to this repo, in human terms. Format: [Keep a Changelog](htt
 
 ### Added
 
+- **The mise phase retries `mise install`** up to 3 times (10 s, then 20 s apart). mise does not retry a download that fails its checksum or does not unpack, and GitHub release downloads to the macOS CI runners arrived damaged: a different tool failed on each run, on master too.
 - **`/sync-main` finds two more kinds of landed branch** — a squash merge whose files main later rewrote (the branch's whole diff, as one synthetic commit, is a patch already on main) and a branch whose tip is the head of a merged GitHub PR (one `gh pr list` call; skipped without `gh` or network). `test-sync-main.sh` covers the squash case.
 - **`claude/rules/changes.md`** — a global rule: one directive is one branch and one change; split only for a named external blocker.
 - **Two Communication rules in `claude/CLAUDE.md`** — never suggest `/clear` or a fresh session, and never guess a cause that a log, state file or command can show.

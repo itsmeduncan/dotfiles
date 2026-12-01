@@ -27,8 +27,8 @@ mise_run() {
   if [ "${DRY_RUN:-0}" = "1" ]; then
     would "mise install"
   else
-    if ! mise install; then
-      warn "mise install reported errors; downstream steps may fail"
+    if ! _mise_install; then
+      warn "mise install failed 3 times; run 'mise install' to see the failed tools"
     fi
     # `mise activate` updates PATH from a prompt hook, which never runs in a
     # script: refresh it now so later phases find the tools just installed
@@ -37,6 +37,21 @@ mise_run() {
   fi
 
   _precommit_hook
+}
+
+# mise does not retry a download that fails its checksum or does not unpack,
+# and GitHub release downloads sometimes arrive damaged (CI saw a different
+# tool fail on each run). Each attempt re-downloads only the tools still
+# missing: mise clears a tool's download dir before it installs it.
+_mise_install() {
+  local attempt
+  for attempt in 1 2 3; do
+    mise install && return 0
+    [ "$attempt" -lt 3 ] || break
+    log "mise install failed (attempt $attempt of 3); retrying in $((attempt * 10))s"
+    sleep $((attempt * 10))
+  done
+  return 1
 }
 
 # The repo's gitleaks/shellcheck/shfmt gate only runs if the git hook is
