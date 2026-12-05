@@ -35,8 +35,11 @@ current tip.
 4. Treats a branch as finished only when its content is already on main: it is
    an ancestor of main; `git cherry` shows no `+` commit; merging it would leave
    main's tree unchanged; its whole diff is one patch already on main (a squash
-   merge, even after main later rewrote the touched files); or its tip is the
-   head of a merged GitHub PR (via `gh`, when available). Matching commit
+   merge, even after main later rewrote the touched files); every unique
+   commit's added lines are already in the same files on main (a commit that
+   re-landed through another PR); or its tip is the head of a merged GitHub PR,
+   or an ancestor of the head of a merged PR from a branch of the same name
+   (via `gh`, when available). Matching commit
    subjects and a `[gone]` upstream are not evidence. A finished worktree is
    removed with its branch, without `--force`; a finished branch is deleted.
    Branches named `main`, `master` or `*release*` are never touched.
