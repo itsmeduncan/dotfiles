@@ -3,13 +3,20 @@
 # shellcheck source=lib/_common.sh
 . "$DOTFILES_DIR/lib/_common.sh"
 
+# mise comes from its official release, pinned and checksummed, not Homebrew.
+# Homebrew builds mise with macOS's TLS stack, which stops at TLS 1.2; the
+# sigstore trust-root server needs TLS 1.3, so every attestation check failed
+# and no attested tool installed. The release build uses rustls.
+MISE_VERSION="2026.11.14"
+MISE_SHA256_ARM64="76ff289e5ef2ffdeec54ad75275795d3e05699cb74b9f2f656652d3d1ddd7d11"
+MISE_SHA256_X64="4ad598c502813f63cb9a82518f60e66f25d2c715e5bd5b949ca66323e94bd154"
+MISE_BIN="$HOME/.local/bin/mise"
+
 mise_run() {
   link "$DOTFILES_DIR/mise.toml" "$HOME/.config/mise/config.toml"
 
-  if ! command -v mise &>/dev/null; then
-    warn "mise not on PATH yet — skipping install (brew should have provided it earlier)"
-    return 0
-  fi
+  _mise_binary || return 0
+  export PATH="$HOME/.local/bin:$PATH"
 
   if [ "${CHECK_MODE:-0}" = "1" ]; then
     if mise current &>/dev/null && ! mise current 2>&1 | grep -qiE 'missing|not installed'; then
@@ -37,6 +44,61 @@ mise_run() {
   fi
 
   _precommit_hook
+}
+
+# Install the pinned mise release into ~/.local/bin, or report drift in check
+# mode. Returns non-zero when no usable mise is there afterwards.
+_mise_binary() {
+  local have=""
+  [ -x "$MISE_BIN" ] && have=$("$MISE_BIN" --version 2>/dev/null | awk '{print $1}')
+  if [ "$have" = "$MISE_VERSION" ]; then
+    [ "${CHECK_MODE:-0}" = "1" ] && ok "mise $MISE_VERSION (release build)"
+    return 0
+  fi
+  if [ "${CHECK_MODE:-0}" = "1" ]; then
+    warn "mise ${have:-missing} at $MISE_BIN; want $MISE_VERSION — run ./install.sh --only=mise"
+    return 1
+  fi
+  if [ "${DRY_RUN:-0}" = "1" ]; then
+    would "install mise $MISE_VERSION (release build) to $MISE_BIN"
+    return 1
+  fi
+  local arch sha
+  case "$(uname -m)" in
+    arm64) arch=arm64 sha=$MISE_SHA256_ARM64 ;;
+    x86_64) arch=x64 sha=$MISE_SHA256_X64 ;;
+    *)
+      warn "no pinned mise build for $(uname -m); install mise $MISE_VERSION by hand"
+      return 1
+      ;;
+  esac
+  local tarball="mise-v$MISE_VERSION-macos-$arch.tar.gz" tmp
+  tmp=$(mktemp -d)
+  log "Installing mise $MISE_VERSION (release build)..."
+  if ! curl -fsSL --retry 3 -o "$tmp/$tarball" \
+    "https://github.com/jdx/mise/releases/download/v$MISE_VERSION/$tarball"; then
+    warn "mise $MISE_VERSION download failed; check the network and run ./install.sh --only=mise"
+    rm -rf "$tmp"
+    return 1
+  fi
+  if [ "$(shasum -a 256 "$tmp/$tarball" | awk '{print $1}')" != "$sha" ]; then
+    warn "mise $MISE_VERSION checksum mismatch; refusing to install it"
+    rm -rf "$tmp"
+    return 1
+  fi
+  tar -xzf "$tmp/$tarball" -C "$tmp" \
+    && mkdir -p "$(dirname "$MISE_BIN")" \
+    && install -m 0755 "$tmp/mise/bin/mise" "$MISE_BIN"
+  local rc=$?
+  rm -rf "$tmp"
+  if [ "$rc" -ne 0 ]; then
+    warn "mise $MISE_VERSION did not unpack into $MISE_BIN"
+    return 1
+  fi
+  ok "mise $MISE_VERSION installed to $MISE_BIN"
+  if [ -x "${HOMEBREW_PREFIX:-/opt/homebrew}/bin/mise" ]; then
+    log "Homebrew's mise is still installed and fails attestation checks; remove it with: brew uninstall mise"
+  fi
 }
 
 # mise does not retry a download that fails its checksum or does not unpack,

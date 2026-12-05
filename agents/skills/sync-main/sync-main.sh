@@ -8,8 +8,10 @@
 # - A branch is finished only when its CONTENT is already on main: an ancestor,
 #   every patch already on main (`git cherry`), merging it would leave main's
 #   tree unchanged, its whole diff is one patch already on main (catches a
-#   squash merge even after main rewrote the touched files), or its tip is the
-#   head of a merged GitHub PR (`gh`, when available). Commit subjects and a
+#   squash merge even after main rewrote the touched files), every unique
+#   commit's added lines are already in the same files on main (a commit that
+#   re-landed through another PR), or its tip is the head of a merged GitHub PR
+#   or an ancestor of one (`gh`, when available). Commit subjects and a
 #   `[gone]` upstream are NOT evidence: both deleted unmerged work.
 # - Keep a worktree that is locked, detached, has tracked OR untracked changes,
 #   or is the working directory of a running process.
@@ -104,25 +106,90 @@ squash_landed() {
   [ "${res%% *}" = "-" ]
 }
 
-# The branch tip is the head commit of a merged GitHub PR: the one signal that
-# survives a squash which shifted every patch id. Needs `gh`, a GitHub remote
-# and network; $merged_heads is loaded once at startup and stays empty without
-# them, so this returns false and the git-only checks above decide.
-merged_pr() {
-  [ -n "$merged_heads" ] || return 1
-  local tip
-  tip=$(git rev-parse --verify --quiet "$1" 2>/dev/null) || return 1
-  grep -qxF "$tip" <<<"$merged_heads"
+# Every line of 8 or more characters that commit $1 adds is already in the
+# same file on $main. This catches a commit that re-landed through another PR
+# (rebased or squashed with others, so its patch id changed) when nothing on
+# main has since rewritten those lines. A commit that adds no such line (only
+# deletions, a merge, a tiny edit) proves nothing and fails.
+commit_lines_on_main() {
+  local c=$1 f tmp checked=0
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/sync-main.XXXXXX") || return 1
+  while IFS= read -r f; do
+    git show --format= --unified=0 --no-renames "$c" -- "$f" 2>/dev/null \
+      | awk '/^\+/ && !/^\+\+\+ / { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (length(s) >= 8) print s }' \
+        >"$tmp/added"
+    [ -s "$tmp/added" ] || continue
+    git show "$main:$f" 2>/dev/null \
+      | awk '{ gsub(/^[ \t]+|[ \t]+$/, ""); print }' >"$tmp/main" \
+      || {
+        checked=-1
+        break
+      }
+    [ -s "$tmp/main" ] || {
+      checked=-1
+      break
+    }
+    if grep -vxFf "$tmp/main" "$tmp/added" | grep -q .; then
+      checked=-1
+      break
+    fi
+    checked=$((checked + 1))
+  done < <(git diff-tree --no-commit-id --name-only -r --no-renames "$c" 2>/dev/null)
+  rm -rf "$tmp"
+  [ "$checked" -gt 0 ]
 }
 
-# The heads of every merged PR, one SHA per line. One `gh` call for the whole
-# run; empty when gh is missing, unauthenticated, offline or the remote is not
-# GitHub.
-merged_heads=""
-load_merged_heads() {
+# Every commit on the branch that is not already a patch on main passes
+# commit_lines_on_main.
+lines_landed() {
+  local cherry line any=0
+  cherry=$(git cherry "$main" "$1" 2>/dev/null) || return 1
+  while IFS= read -r line; do
+    case "$line" in
+      "+ "*)
+        commit_lines_on_main "${line#+ }" || return 1
+        any=1
+        ;;
+    esac
+  done <<<"$cherry"
+  ((any))
+}
+
+# The branch tip is the head of a merged GitHub PR, or an ancestor of the head
+# of a merged PR from a branch of the same name (the PR got more commits after
+# this local copy). The one signal that survives a squash which shifted every
+# patch id. A PR head missing locally is fetched from refs/pull/N/head, which
+# changes no branch. $merged_prs is loaded once at startup and stays empty
+# without gh, so this returns false and the git-only checks above decide.
+merged_pr() {
+  [ -n "$merged_prs" ] || return 1
+  local br=$1 tip num oid name
+  tip=$(git rev-parse --verify --quiet "$br" 2>/dev/null) || return 1
+  while IFS=$'\t' read -r num oid name; do
+    [ "$oid" = "$tip" ] && return 0
+    [ "$name" = "$br" ] || continue
+    git cat-file -e "$oid^{commit}" 2>/dev/null \
+      || git fetch -q origin "refs/pull/$num/head" >/dev/null 2>&1 \
+      || continue
+    git merge-base --is-ancestor "$tip" "$oid" 2>/dev/null && return 0
+  done <<<"$merged_prs"
+  return 1
+}
+
+# Every merged PR as "number<TAB>head sha<TAB>head branch", one per line. One
+# `gh` call for the whole run; empty when gh is missing, unauthenticated,
+# offline or the remote is not GitHub. SYNC_MAIN_MERGED_PRS names a file in the
+# same format instead, for the tests.
+merged_prs=""
+load_merged_prs() {
+  if [ -n "${SYNC_MAIN_MERGED_PRS:-}" ]; then
+    merged_prs=$(cat "$SYNC_MAIN_MERGED_PRS")
+    return 0
+  fi
   command -v gh >/dev/null 2>&1 || return 0
-  merged_heads=$(gh pr list --state merged --limit 1000 \
-    --json headRefOid --jq '.[].headRefOid' 2>/dev/null) || merged_heads=""
+  merged_prs=$(gh pr list --state merged --limit 1000 \
+    --json number,headRefOid,headRefName \
+    --jq '.[] | "\(.number)\t\(.headRefOid)\t\(.headRefName)"' 2>/dev/null) || merged_prs=""
 }
 
 # The skill's "finished" test: any one of these means the work landed.
@@ -135,6 +202,7 @@ finished() {
   fi
   content_landed "$br" && return 0
   squash_landed "$br" && return 0
+  lines_landed "$br" && return 0
   merged_pr "$br"
 }
 
@@ -234,7 +302,7 @@ top=$(main_checkout)
 cd "$top" || die "cannot cd to the main checkout $top"
 main=$(default_branch)
 cwds=$(process_cwds)
-load_merged_heads
+load_merged_prs
 
 update_main
 clean_worktrees

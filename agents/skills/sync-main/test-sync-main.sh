@@ -68,6 +68,29 @@ git rm -q sr.txt && git commit -q -m "Later: drop sr.txt"
 
 git worktree add -q -b wt-merged ../wt-merged main # clean worktree, merged
 
+# The PR got one more commit after this local copy; the squash holds both, and
+# the later commit rewrote the file, so no git-only check sees it. Its tip is an
+# ancestor of the merged PR head, which this repo lacks until it fetches
+# refs/pull/7/head.
+git checkout -q -b pr-ahead main
+commit pa.txt "first version of pa" "pr-ahead part 1"
+git push -q origin pr-ahead
+git clone -q ../origin.git ../pr7 2>/dev/null
+(cd ../pr7 && git checkout -q pr-ahead && commit pa.txt "second version of pa" "pr-ahead part 2" \
+  && git push -q origin HEAD:refs/pull/7/head)
+pr7_head=$(git ls-remote origin refs/pull/7/head | cut -f1)
+git checkout -q main
+printf '%s\n' "second version of pa" >pa.txt && git add pa.txt && git commit -q -m "Squash: pr-ahead (#7)"
+
+# A second commit re-landed through another PR: main holds its lines inside a
+# bigger change, so its patch id differs, but every line it adds is on main.
+git checkout -q -b relanded main
+commit rl.txt "alpha line of rl" "relanded part 1"
+printf '%s\n' "alpha line of rl" "bravo line of rl" >rl.txt && git add rl.txt && git commit -q -m "relanded part 2"
+git checkout -q main
+printf '%s\n' "alpha line of rl" "charlie line of rl" "bravo line of rl" >rl.txt
+git add rl.txt && git commit -q -m "Reland: rl with more (#8)"
+
 # Must be KEPT.
 git branch release/1.0 main~2
 git checkout -q -b same-subject main # same subject as main, different content
@@ -85,6 +108,24 @@ git push -q origin --delete gone
 git checkout -q gone
 commit g2.txt unpushed "gone part 2, never pushed"
 git checkout -q main
+
+# Same name as merged PR #9, but with a commit after the PR head.
+git checkout -q -b pr-extra main
+commit pe.txt "pr nine content" "pr-extra part 1"
+pr9_head=$(git rev-parse HEAD)
+commit pe.txt "local work after the PR" "pr-extra part 2"
+git checkout -q main
+printf '%s\n' "pr nine content" >pe.txt && git add pe.txt && git commit -q -m "Squash: pr-extra (#9)"
+
+# Most lines re-landed, one did not: unmerged work.
+git checkout -q -b relanded-partial main
+commit rp.txt "delta line of rp" "partial part 1"
+printf '%s\n' "delta line of rp" "unshipped line of rp" >rp.txt && git add rp.txt && git commit -q -m "partial part 2"
+git checkout -q main
+printf '%s\n' "delta line of rp" "echo line of rp" >rp.txt && git add rp.txt && git commit -q -m "Reland: rp (#10)"
+
+printf '7\t%s\tpr-ahead\n9\t%s\tpr-extra\n' "$pr7_head" "$pr9_head" >"$root/merged-prs.tsv"
+export SYNC_MAIN_MERGED_PRS="$root/merged-prs.tsv"
 
 git worktree add -q -b wt-untracked ../wt-untracked main
 echo precious >../wt-untracked/new.py
@@ -127,11 +168,11 @@ check "dry run changes nothing" '[ "$before" = "$after" ]'
 bash "$script" >"$root/run.out" 2>&1 || fail "script exited non-zero"
 
 has_branch() { git show-ref --verify --quiet "refs/heads/$1"; }
-for b in merged squashed picked squash-rewritten wt-merged; do
+for b in merged squashed picked squash-rewritten wt-merged pr-ahead relanded; do
   check "removes finished branch $b" '! has_branch "$b"'
 done
 check "removes clean merged worktree" '[ ! -d ../wt-merged ]'
-for b in release/1.0 same-subject no-message gone wt-untracked wt-modified wt-locked; do
+for b in release/1.0 same-subject no-message gone pr-extra relanded-partial wt-untracked wt-modified wt-locked; do
   check "keeps branch $b" 'has_branch "$b"'
 done
 check "keeps untracked work" '[ -f ../wt-untracked/new.py ]'
@@ -143,7 +184,7 @@ check "main fast-forwarded to origin" '[ "$(git rev-parse main)" = "$(git rev-pa
 check "uncommitted edit kept in place" 'grep -q "local edit" README.md'
 check "untracked file kept in place" '[ -f untracked-note.txt ]'
 check "no stash created" '[ -z "$(git stash list)" ]'
-check "report lists 5 removals" 'grep -q "^Removed (5):" "$root/run.out"'
+check "report lists 7 removals" 'grep -q "^Removed (7):" "$root/run.out"'
 
 # --- second run is a no-op ----------------------------------------------------
 bash "$script" >"$root/run2.out" 2>&1
