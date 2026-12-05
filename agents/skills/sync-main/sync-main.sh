@@ -51,8 +51,8 @@ act() {
 
 main_checkout() {
   local common
-  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) \
-    || die "not inside a git repository; cd into one and run again"
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) ||
+    die "not inside a git repository; cd into one and run again"
   dirname "$common"
 }
 
@@ -115,14 +115,20 @@ commit_lines_on_main() {
   local c=$1 f tmp checked=0
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/sync-main.XXXXXX") || return 1
   while IFS= read -r f; do
-    git show --format= --unified=0 --no-renames "$c" -- "$f" 2>/dev/null \
-      | awk '/^\+/ && !/^\+\+\+ / { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (length(s) >= 8) print s }' \
+    git show --format= --unified=0 --no-renames "$c" -- "$f" 2>/dev/null |
+      awk '/^\+/ && !/^\+\+\+ / { s = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", s); if (length(s) >= 8) print s }' \
         >"$tmp/added"
     [ -s "$tmp/added" ] || continue
-    git show "$main:$f" 2>/dev/null \
-      | awk '{ gsub(/^[ \t]+|[ \t]+$/, ""); print }' >"$tmp/main" \
-      || { checked=-1; break; }
-    [ -s "$tmp/main" ] || { checked=-1; break; }
+    git show "$main:$f" 2>/dev/null |
+      awk '{ gsub(/^[ \t]+|[ \t]+$/, ""); print }' >"$tmp/main" ||
+      {
+        checked=-1
+        break
+      }
+    [ -s "$tmp/main" ] || {
+      checked=-1
+      break
+    }
     if grep -vxFf "$tmp/main" "$tmp/added" | grep -q .; then
       checked=-1
       break
@@ -140,10 +146,10 @@ lines_landed() {
   cherry=$(git cherry "$main" "$1" 2>/dev/null) || return 1
   while IFS= read -r line; do
     case "$line" in
-      "+ "*)
-        commit_lines_on_main "${line#+ }" || return 1
-        any=1
-        ;;
+    "+ "*)
+      commit_lines_on_main "${line#+ }" || return 1
+      any=1
+      ;;
     esac
   done <<<"$cherry"
   ((any))
@@ -162,9 +168,9 @@ merged_pr() {
   while IFS=$'\t' read -r num oid name; do
     [ "$oid" = "$tip" ] && return 0
     [ "$name" = "$br" ] || continue
-    git cat-file -e "$oid^{commit}" 2>/dev/null \
-      || git fetch -q origin "refs/pull/$num/head" >/dev/null 2>&1 \
-      || continue
+    git cat-file -e "$oid^{commit}" 2>/dev/null ||
+      git fetch -q origin "refs/pull/$num/head" >/dev/null 2>&1 ||
+      continue
     git merge-base --is-ancestor "$tip" "$oid" 2>/dev/null && return 0
   done <<<"$merged_prs"
   return 1
@@ -213,9 +219,9 @@ update_main() {
     notes+=("stayed on ${current:-a detached HEAD}: checkout of $main failed ($act_err)")
   fi
   act git fetch --prune origin || notes+=("git fetch failed ($act_err); cleanup used the local $main")
-  if { [ "$(git branch --show-current)" = "$main" ] || ((dry_run)); } \
-    && git rev-parse --verify --quiet "origin/$main" >/dev/null \
-    && ! act git merge --ff-only "origin/$main"; then
+  if { [ "$(git branch --show-current)" = "$main" ] || ((dry_run)); } &&
+    git rev-parse --verify --quiet "origin/$main" >/dev/null &&
+    ! act git merge --ff-only "origin/$main"; then
     # Fast-forward only: unrelated uncommitted files stay in place, and
     # overlapping ones make git refuse without changing anything.
     notes+=("$main not fast-forwarded ($act_err)")
@@ -228,14 +234,14 @@ clean_worktrees() {
   local wt="" br="" locked=0 line
   while IFS= read -r line; do
     case "$line" in
-      "worktree "*) wt=${line#worktree } br="" locked=0 ;;
-      "branch refs/heads/"*) br=${line#branch refs/heads/} ;;
-      "detached") br="(detached)" ;;
-      "locked" | "locked "*) locked=1 ;;
-      "")
-        [ -n "$wt" ] && [ "$wt" != "$top" ] && clean_worktree "$wt" "$br" "$locked"
-        wt=""
-        ;;
+    "worktree "*) wt=${line#worktree } br="" locked=0 ;;
+    "branch refs/heads/"*) br=${line#branch refs/heads/} ;;
+    "detached") br="(detached)" ;;
+    "locked" | "locked "*) locked=1 ;;
+    "")
+      [ -n "$wt" ] && [ "$wt" != "$top" ] && clean_worktree "$wt" "$br" "$locked"
+      wt=""
+      ;;
     esac
   done < <(git worktree list --porcelain && echo)
 }
