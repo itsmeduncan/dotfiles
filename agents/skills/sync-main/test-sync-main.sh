@@ -76,8 +76,8 @@ git checkout -q -b pr-ahead main
 commit pa.txt "first version of pa" "pr-ahead part 1"
 git push -q origin pr-ahead
 git clone -q ../origin.git ../pr7 2>/dev/null
-(cd ../pr7 && git checkout -q pr-ahead && commit pa.txt "second version of pa" "pr-ahead part 2" &&
-  git push -q origin HEAD:refs/pull/7/head)
+(cd ../pr7 && git checkout -q pr-ahead && commit pa.txt "second version of pa" "pr-ahead part 2" \
+  && git push -q origin HEAD:refs/pull/7/head)
 pr7_head=$(git ls-remote origin refs/pull/7/head | cut -f1)
 git checkout -q main
 printf '%s\n' "second version of pa" >pa.txt && git add pa.txt && git commit -q -m "Squash: pr-ahead (#7)"
