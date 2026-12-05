@@ -55,7 +55,7 @@ done
 export DRY_RUN CHECK_MODE
 
 # Phase ordering matters:
-#   preflight → brew (provides mise) → symlinks (cheap, no deps) → mise →
+#   preflight → brew → symlinks (cheap, no deps) → mise (pinned release) →
 #   agents → runtimes → android → macos → ssh
 _PHASES=(preflight brew symlinks mise agents runtimes android macos ssh)
 

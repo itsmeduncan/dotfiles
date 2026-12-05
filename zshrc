@@ -13,6 +13,10 @@ typeset -U path
 # A fixed prefix saves a `brew --prefix` fork on every use (Apple Silicon path).
 : "${HOMEBREW_PREFIX:=/opt/homebrew}"
 
+# The mise plugin activates the first mise on PATH: the pinned release build
+# in ~/.local/bin, not Homebrew's.
+export PATH="$HOME/.local/bin:$PATH"
+
 # oh-my-zsh
 export ZSH="$HOME/.oh-my-zsh"
 plugins=(brew mise direnv gh fzf zoxide uv terraform aws docker-compose)

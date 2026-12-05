@@ -11,9 +11,6 @@
 # reproducible Homebrew state across machines, see `bootstrap-state.snapshot`
 # which captures `brew bundle list` output at a known-good moment.
 
-# --- Bootstrap ---
-brew "mise" # version manager — bootstraps everything in mise.toml
-
 # --- Terminal multiplexer ---
 brew "tmux"
 
