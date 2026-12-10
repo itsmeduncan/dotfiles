@@ -91,8 +91,51 @@ git checkout -q main
 printf '%s\n' "alpha line of rl" "charlie line of rl" "bravo line of rl" >rl.txt
 git add rl.txt && git commit -q -m "Reland: rl with more (#8)"
 
+# Reworked before the squash: PR #11 carries an amended copy of the branch's
+# commit (one line changed over a conflict), and main holds the squash. No
+# patch id or line check matches; range-diff pairs the two commits.
+rw_lines() { for i in 1 2 3 4 5 6 7 8 9 10; do echo "rework line $i of the file $1"; done; }
+git checkout -q -b reworked main
+rw_lines a >rw.txt && git add rw.txt && git commit -q -m "rework it"
+git checkout -q --detach main
+{ rw_lines a | sed 's/line 5 /line 5 amended /'; } >rw.txt
+git add rw.txt && git commit -q -m "rework it"
+pr11_head=$(git rev-parse HEAD)
+git push -q origin HEAD:refs/pull/11/head
+git checkout -q main
+git checkout -q "$pr11_head" -- rw.txt && git commit -q -m "Rework it (#11)"
+
+# Same shape, but with one more commit that never went into PR #12: kept.
+git checkout -q -b reworked-extra main~1
+rw_lines b >rwx.txt && git add rwx.txt && git commit -q -m "rework extra"
+git checkout -q --detach main~1
+{ rw_lines b | sed 's/line 4 /line 4 amended /'; } >rwx.txt
+git add rwx.txt && git commit -q -m "rework extra"
+pr12_head=$(git rev-parse HEAD)
+git push -q origin HEAD:refs/pull/12/head
+git checkout -q reworked-extra
+commit rwx-more.txt "unshipped follow-up work" "rework extra, never in a PR"
+git checkout -q main
+git checkout -q "$pr12_head" -- rwx.txt && git commit -q -m "Rework extra (#12)"
+
+# Tip is exactly the head of closed PR #13: GitHub keeps it, so it goes.
+git checkout -q -b closed-pr main
+commit cp.txt "abandoned idea" "closed pr work"
+pr13_head=$(git rev-parse HEAD)
+git checkout -q main
+
+# "release" inside a feature name is not a release branch.
+git branch feature/wr1-release-gate main
+
 # Must be KEPT.
 git branch release/1.0 main~2
+
+# Work after the head of closed PR #14.
+git checkout -q -b closed-pr-extra main
+commit cpe.txt "closed pr content" "closed pr 14 work"
+pr14_head=$(git rev-parse HEAD)
+commit cpe.txt "local work after closing" "more local work"
+git checkout -q main
 git checkout -q -b same-subject main # same subject as main, different content
 commit other.txt different "Update README.md"
 
@@ -124,8 +167,15 @@ printf '%s\n' "delta line of rp" "unshipped line of rp" >rp.txt && git add rp.tx
 git checkout -q main
 printf '%s\n' "delta line of rp" "echo line of rp" >rp.txt && git add rp.txt && git commit -q -m "Reland: rp (#10)"
 
-printf '7\t%s\tpr-ahead\n9\t%s\tpr-extra\n' "$pr7_head" "$pr9_head" >"$root/merged-prs.tsv"
-export SYNC_MAIN_MERGED_PRS="$root/merged-prs.tsv"
+{
+  printf '7\t%s\tpr-ahead\tMERGED\n' "$pr7_head"
+  printf '9\t%s\tpr-extra\tMERGED\n' "$pr9_head"
+  printf '11\t%s\tagent/rework\tMERGED\n' "$pr11_head"
+  printf '12\t%s\tagent/rework-extra\tMERGED\n' "$pr12_head"
+  printf '13\t%s\tclosed-pr\tCLOSED\n' "$pr13_head"
+  printf '14\t%s\tclosed-pr-extra\tCLOSED\n' "$pr14_head"
+} >"$root/prs.tsv"
+export SYNC_MAIN_PRS="$root/prs.tsv"
 
 git worktree add -q -b wt-untracked ../wt-untracked main
 echo precious >../wt-untracked/new.py
@@ -168,11 +218,11 @@ check "dry run changes nothing" '[ "$before" = "$after" ]'
 bash "$script" >"$root/run.out" 2>&1 || fail "script exited non-zero"
 
 has_branch() { git show-ref --verify --quiet "refs/heads/$1"; }
-for b in merged squashed picked squash-rewritten wt-merged pr-ahead relanded; do
+for b in merged squashed picked squash-rewritten wt-merged pr-ahead relanded reworked closed-pr feature/wr1-release-gate; do
   check "removes finished branch $b" '! has_branch "$b"'
 done
 check "removes clean merged worktree" '[ ! -d ../wt-merged ]'
-for b in release/1.0 same-subject no-message gone pr-extra relanded-partial wt-untracked wt-modified wt-locked; do
+for b in release/1.0 same-subject no-message gone pr-extra relanded-partial reworked-extra closed-pr-extra wt-untracked wt-modified wt-locked; do
   check "keeps branch $b" 'has_branch "$b"'
 done
 check "keeps untracked work" '[ -f ../wt-untracked/new.py ]'
@@ -184,7 +234,8 @@ check "main fast-forwarded to origin" '[ "$(git rev-parse main)" = "$(git rev-pa
 check "uncommitted edit kept in place" 'grep -q "local edit" README.md'
 check "untracked file kept in place" '[ -f untracked-note.txt ]'
 check "no stash created" '[ -z "$(git stash list)" ]'
-check "report lists 7 removals" 'grep -q "^Removed (7):" "$root/run.out"'
+check "report lists 10 removals" 'grep -q "^Removed (10):" "$root/run.out"'
+check "report names the kept release branch" 'grep -q "release/1.0: a release branch" "$root/run.out"'
 
 # --- second run is a no-op ----------------------------------------------------
 bash "$script" >"$root/run2.out" 2>&1
