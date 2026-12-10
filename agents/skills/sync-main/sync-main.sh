@@ -10,9 +10,13 @@
 #   tree unchanged, its whole diff is one patch already on main (catches a
 #   squash merge even after main rewrote the touched files), every unique
 #   commit's added lines are already in the same files on main (a commit that
-#   re-landed through another PR), or its tip is the head of a merged GitHub PR
-#   or an ancestor of one (`gh`, when available). Commit subjects and a
-#   `[gone]` upstream are NOT evidence: both deleted unmerged work.
+#   re-landed through another PR), its tip is the head of a merged GitHub PR
+#   or an ancestor of one, every unique commit is paired by `git range-diff`
+#   with a commit of a PR merged since the branch forked (reworked before the
+#   squash) or has its lines on main, or its tip is exactly the head of a
+#   closed PR, which GitHub keeps (`gh`, when available). Commit subjects and
+#   a `[gone]` upstream are NOT evidence: both deleted unmerged work.
+# - Never touch main, master or a release branch (release_branch).
 # - Keep a worktree that is locked, detached, has tracked OR untracked changes,
 #   or is the working directory of a running process.
 # - Report "Removed" only for a command that succeeded.
@@ -155,41 +159,109 @@ lines_landed() {
   ((any))
 }
 
+# Make sure PR $1's head commit $2 is here: fetch refs/pull/N/head when it is
+# missing, which changes no branch.
+have_pr_head() {
+  git cat-file -e "$2^{commit}" 2>/dev/null \
+    || git fetch -q origin "refs/pull/$1/head" >/dev/null 2>&1
+}
+
 # The branch tip is the head of a merged GitHub PR, or an ancestor of the head
 # of a merged PR from a branch of the same name (the PR got more commits after
 # this local copy). The one signal that survives a squash which shifted every
-# patch id. A PR head missing locally is fetched from refs/pull/N/head, which
-# changes no branch. $merged_prs is loaded once at startup and stays empty
-# without gh, so this returns false and the git-only checks above decide.
+# patch id. $prs is loaded once at startup and stays empty without gh, so this
+# returns false and the git-only checks above decide.
 merged_pr() {
-  [ -n "$merged_prs" ] || return 1
-  local br=$1 tip num oid name
+  [ -n "$prs" ] || return 1
+  local br=$1 tip num oid name state
   tip=$(git rev-parse --verify --quiet "$br" 2>/dev/null) || return 1
-  while IFS=$'\t' read -r num oid name; do
+  while IFS=$'\t' read -r num oid name state; do
+    [ "$state" = MERGED ] || continue
     [ "$oid" = "$tip" ] && return 0
     [ "$name" = "$br" ] || continue
-    git cat-file -e "$oid^{commit}" 2>/dev/null \
-      || git fetch -q origin "refs/pull/$num/head" >/dev/null 2>&1 \
-      || continue
+    have_pr_head "$num" "$oid" || continue
     git merge-base --is-ancestor "$tip" "$oid" 2>/dev/null && return 0
-  done <<<"$merged_prs"
+  done <<<"$prs"
   return 1
 }
 
-# Every merged PR as "number<TAB>head sha<TAB>head branch", one per line. One
-# `gh` call for the whole run; empty when gh is missing, unauthenticated,
-# offline or the remote is not GitHub. SYNC_MAIN_MERGED_PRS names a file in the
-# same format instead, for the tests.
-merged_prs=""
-load_merged_prs() {
-  if [ -n "${SYNC_MAIN_MERGED_PRS:-}" ]; then
-    merged_prs=$(cat "$SYNC_MAIN_MERGED_PRS")
+# The branch tip is exactly the head of a CLOSED (unmerged) PR. Someone closed
+# that PR on purpose, and GitHub keeps refs/pull/N/head, so deleting the local
+# copy loses nothing. A commit after the PR head makes the tip differ: kept.
+closed_pr() {
+  [ -n "$prs" ] || return 1
+  local tip num oid name state
+  tip=$(git rev-parse --verify --quiet "$1" 2>/dev/null) || return 1
+  while IFS=$'\t' read -r num oid name state; do
+    [ "$state" = CLOSED ] && [ "$oid" = "$tip" ] && return 0
+  done <<<"$prs"
+  return 1
+}
+
+# Branch commits that `git range-diff` pairs with a commit of merged PR $1
+# (head $2), one full sha per line. range-diff pairs a commit with its
+# reworked copy (rebased over conflicts, amended in review) by diff
+# similarity, not by subject.
+paired_in_pr() {
+  local br=$1 num=$2 oid=$3 bbase pbase sha
+  have_pr_head "$num" "$oid" || return 0
+  bbase=$(git merge-base "$main" "$br" 2>/dev/null) || return 0
+  pbase=$(git merge-base "$main" "$oid" 2>/dev/null) || return 0
+  git range-diff --no-color "$bbase..$br" "$pbase..$oid" 2>/dev/null \
+    | sed -nE 's/^ *[0-9]+: +([0-9a-f]+) [=!] .*/\1/p' \
+    | while IFS= read -r sha; do git rev-parse --verify --quiet "$sha^{commit}"; done
+}
+
+# Merged PRs that landed on main after the branch forked: the "(#N)" a squash
+# commit ends with, or the "#N" of a "Merge pull request" commit, kept only when $prs lists N as merged. Prints
+# "number<TAB>head sha".
+prs_since() {
+  local base n
+  base=$(git merge-base "$main" "$1" 2>/dev/null) || return 0
+  git log --format=%s "$base..$main" | sed -nE -e 's/.*\(#([0-9]+)\)$/\1/p' -e 's/^Merge pull request #([0-9]+) .*/\1/p' | sort -un \
+    | while IFS= read -r n; do
+      awk -F'\t' -v n="$n" '$1 == n && $4 == "MERGED" { print $1 "\t" $2 }' <<<"$prs"
+    done
+}
+
+# Every unique commit landed through a merged PR: either range-diff pairs it
+# with a commit of a PR merged since the branch forked (a commit reworked
+# before the squash), or its added lines are on main (commit_lines_on_main).
+# The PR's squash commit, not the subject match, is the evidence: the pairing
+# compares the commits' diffs.
+reworked_in_pr() {
+  [ -n "$prs" ] || return 1
+  local br=$1 cherry paired="" num oid line
+  cherry=$(git cherry "$main" "$br" 2>/dev/null) || return 1
+  while IFS=$'\t' read -r num oid; do
+    [ -n "$num" ] && paired+=$(paired_in_pr "$br" "$num" "$oid")$'\n'
+  done < <(prs_since "$br")
+  [ -n "${paired//$'\n'/}" ] || return 1
+  while IFS= read -r line; do
+    case "$line" in
+      "+ "*)
+        grep -qxF "${line#+ }" <<<"$paired" && continue
+        commit_lines_on_main "${line#+ }" || return 1
+        ;;
+    esac
+  done <<<"$cherry"
+  return 0
+}
+
+# Every PR as "number<TAB>head sha<TAB>head branch<TAB>state" (MERGED, CLOSED
+# or OPEN), one per line. One `gh` call for the whole run; empty when gh is
+# missing, unauthenticated, offline or the remote is not GitHub.
+# SYNC_MAIN_PRS names a file in the same format instead, for the tests.
+prs=""
+load_prs() {
+  if [ -n "${SYNC_MAIN_PRS:-}" ]; then
+    prs=$(cat "$SYNC_MAIN_PRS")
     return 0
   fi
   command -v gh >/dev/null 2>&1 || return 0
-  merged_prs=$(gh pr list --state merged --limit 1000 \
-    --json number,headRefOid,headRefName \
-    --jq '.[] | "\(.number)\t\(.headRefOid)\t\(.headRefName)"' 2>/dev/null) || merged_prs=""
+  prs=$(gh pr list --state all --limit 1000 \
+    --json number,headRefOid,headRefName,state \
+    --jq '.[] | "\(.number)\t\(.headRefOid)\t\(.headRefName)\t\(.state)"' 2>/dev/null) || prs=""
 }
 
 # The skill's "finished" test: any one of these means the work landed.
@@ -203,7 +275,9 @@ finished() {
   content_landed "$br" && return 0
   squash_landed "$br" && return 0
   lines_landed "$br" && return 0
-  merged_pr "$br"
+  merged_pr "$br" && return 0
+  reworked_in_pr "$br" && return 0
+  closed_pr "$br"
 }
 
 unique_subjects() {
@@ -269,6 +343,16 @@ clean_worktree() {
   fi
 }
 
+# A release line: "release" as a whole name segment (release, release/1.0,
+# release-2026.1, releases/x, hotfix/release-1). A word inside a feature name,
+# such as feature/wr344-release-gate-state, is not one.
+release_branch() {
+  case "/$1" in
+    */release | */release/* | */release-* | */releases/*) return 0 ;;
+  esac
+  return 1
+}
+
 clean_branches() {
   local br wtpath
   while IFS=$'\t' read -r br wtpath; do
@@ -276,7 +360,11 @@ clean_branches() {
     # checked out in the main checkout (its checkout of $main failed). A dry
     # run only pretends to switch, so it judges the main checkout's branch.
     [ -n "$wtpath" ] && { [ "$wtpath" != "$top" ] || ((!dry_run)); } && continue
-    case "$br" in main | master | "$main" | *release*) continue ;; esac
+    case "$br" in main | master | "$main") continue ;; esac
+    if release_branch "$br"; then
+      kept+=("branch $br: a release branch, never touched")
+      continue
+    fi
     if ! finished "$br"; then
       kept+=("branch $br: unique commits"$'\n'"$(unique_subjects "$br")")
     elif act git branch -D "$br"; then
@@ -302,7 +390,7 @@ top=$(main_checkout)
 cd "$top" || die "cannot cd to the main checkout $top"
 main=$(default_branch)
 cwds=$(process_cwds)
-load_merged_prs
+load_prs
 
 update_main
 clean_worktrees

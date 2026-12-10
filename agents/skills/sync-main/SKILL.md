@@ -37,12 +37,19 @@ current tip.
    main's tree unchanged; its whole diff is one patch already on main (a squash
    merge, even after main later rewrote the touched files); every unique
    commit's added lines are already in the same files on main (a commit that
-   re-landed through another PR); or its tip is the head of a merged GitHub PR,
-   or an ancestor of the head of a merged PR from a branch of the same name
-   (via `gh`, when available). Matching commit
+   re-landed through another PR); its tip is the head of a merged GitHub PR,
+   or an ancestor of the head of a merged PR from a branch of the same name;
+   every unique commit is paired by `git range-diff` with a commit of a PR
+   merged since the branch forked (a commit reworked over a conflict or in
+   review before the squash), or has its lines on main; or its tip is exactly
+   the head of a closed PR, which GitHub keeps at `refs/pull/N/head`. The PR
+   checks use `gh`, when available. Matching commit
    subjects and a `[gone]` upstream are not evidence. A finished worktree is
    removed with its branch, without `--force`; a finished branch is deleted.
-   Branches named `main`, `master` or `*release*` are never touched.
+   `main`, `master` and release branches (`release`, `release/*`,
+   `release-*`, `releases/*`, also under a prefix) are never touched, and the
+   report lists a kept release branch. A word inside a feature name, such as
+   `feature/wr344-release-gate-state`, does not make a release branch.
 5. Prints a report. It lists a removal only when git did it. It never prompts.
 
 If the report is wrong — it removed or kept the wrong thing — add the case to
