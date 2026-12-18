@@ -13,6 +13,11 @@ typeset -U path
 # A fixed prefix saves a `brew --prefix` fork on every use (Apple Silicon path).
 : "${HOMEBREW_PREFIX:=/opt/homebrew}"
 
+# path_helper appends /etc/paths.d/homebrew after /usr/bin, so macOS's stale
+# jq, openssl and friends would shadow Homebrew's. Put Homebrew first; mise
+# and ~/.local/bin still go ahead of it below. typeset -U drops the old entry.
+path=("$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin" $path)
+
 # The mise plugin activates the first mise on PATH: the pinned release build
 # in ~/.local/bin, not Homebrew's.
 export PATH="$HOME/.local/bin:$PATH"
