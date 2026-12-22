@@ -6,6 +6,9 @@ All notable changes to this repo, in human terms. Format: [Keep a Changelog](htt
 
 ### Added
 
+- **Visual Studio Code** — the `visual-studio-code` cask is in the Brewfile. The cask links the `code` CLI, so `code .` works from the shell.
+- **Vendored AWS skills** — 27 skills from the AWS CLI agent setup (`amazon-bedrock`, `aws-*`, `launch-with-aws`, `ocr-document-processing-skill`, `signing-in-to-aws`), and the `aws-mcp` server in the opencode config.
+- **The pre-commit prettier hook works again** — `default_language_version: node: system` makes pre-commit use the mise Node. Before, it asked nodeenv for the latest Node, and nodeenv failed on a pre-release version string, so every commit failed.
 - **The mise phase retries `mise install`** up to 3 times (10 s, then 20 s apart). mise does not retry a download that fails its checksum or does not unpack, and GitHub release downloads to the macOS CI runners arrived damaged: a different tool failed on each run, on master too.
 - **`/sync-main` finds two more kinds of landed branch** — a squash merge whose files main later rewrote (the branch's whole diff, as one synthetic commit, is a patch already on main) and a branch whose tip is the head of a merged GitHub PR (one `gh pr list` call; skipped without `gh` or network). `test-sync-main.sh` covers the squash case.
 - **`claude/rules/changes.md`** — a global rule: one directive is one branch and one change; split only for a named external blocker.
