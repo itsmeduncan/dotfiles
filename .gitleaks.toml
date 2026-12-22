@@ -27,3 +27,15 @@ outside the tree and untracked.
 paths = [
   '''^agents/skills/(agents-sdk|basin|cf-cli|cloudflare|cloudflare-app-bootstrap|cloudflare-email-service|cloudflare-one|cloudflare-one-migrations|durable-objects|frameworks-on-cloudflare|gateway-workers|k2|nextjs-on-cloudflare|sandbox-migrate-to-next|sandbox-next|sandbox-sdk|sandbox-stable|turnstile-spin|web-perf|workers-best-practices|workers-development|workers-profiling|wrangler)/''',
 ]
+
+[[allowlists]]
+description = """
+Vendored AWS skill documentation (written by the AWS CLI agent setup; each
+skill has an .aws-skill-metadata file). The samples carry placeholders that
+gitleaks flags: `curl --user "local:local"` for the local dev server, and a
+base64 pagination token (`eyJvZmZzZXQiOjEwMH0=`, which is {"offset":100}).
+Scoped by directory name, like the Cloudflare entry above.
+"""
+paths = [
+  '''^agents/skills/(amazon-bedrock|aws-[a-z0-9-]+|launch-with-aws|ocr-document-processing-skill|signing-in-to-aws)/''',
+]

@@ -55,6 +55,7 @@ cask "tailscale-app"
 cask "lm-studio"
 cask "gcloud-cli"
 cask "keepingyouawake" # menu-bar keep-awake (Caffeine replacement); auto-updates itself
+cask "visual-studio-code" # the cask links the `code` CLI into the Homebrew bin
 
 # --- Fonts ---
 cask "font-meslo-lg-nerd-font"

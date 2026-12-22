@@ -11,6 +11,12 @@
 # - gitleaks:      catch accidentally-committed secrets
 # - standard:      whitespace, EOF, large files, merge conflicts
 
+# Use the Node on PATH (mise). pre-commit does not count a node under $HOME as
+# "system", so without this it asks nodeenv for the latest Node, and nodeenv
+# 1.11 fails to parse a pre-release version string ("0-alpha").
+default_language_version:
+  node: system
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
