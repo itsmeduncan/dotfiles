@@ -17,7 +17,10 @@ while IFS= read -r f; do
     agents/skills/*) continue ;;
   esac
   [ -f "$f" ] || continue
-  if [[ "$f" == *.sh ]] || head -1 "$f" | grep -qE '^#!.*[/ ](ba)?sh([[:space:]]|$)'; then
+  first_line="$(head -1 "$f" 2>/dev/null)"
+  # A here-string, not `head -1 | grep -q`: the reader exits early, the writer
+  # takes SIGPIPE, and `pipefail` would then drop files from the list.
+  if [[ "$f" == *.sh ]] || grep -qE '^#!.*[/ ](ba)?sh([[:space:]]|$)' <<<"$first_line"; then
     files+=("$f")
   fi
 done < <(git ls-files)
