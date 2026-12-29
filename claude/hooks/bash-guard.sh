@@ -1,7 +1,8 @@
 #!/bin/sh
 # PreToolUse hook (matcher: Bash): refuse the commands that CLAUDE.md forbids
 # and that transcripts show agents running anyway. Prose rules were broken
-# 55 times (pkill/killall by name) and 20 times (--no-verify) in one month.
+# 55 times (pkill/killall by name) and 20 times (--no-verify) in one month, and
+# the settings deny list for secret stores was bypassed by `cat`/`rg`.
 #
 # Exit 2 blocks the call; Claude Code shows stderr to the model, so every
 # message says what to do instead. Anything else exits 0.
@@ -40,5 +41,29 @@ if matches "git[[:space:]].*push" \
   && matches "([[:space:]:/+]|^)(main|master)([[:space:]]|$)"; then
   block "force push to main/master rewrites shared history. Push a branch and open a change or PR instead."
 fi
+
+# Secret stores. claude/settings.json denies Read() for these paths, but a Bash
+# call never goes through Read(): `cat`, `head`, `rg` or `find` walked straight
+# past the deny list. Only path operands match (start, whitespace, `/` or `=`
+# before them), so prose that mentions ssh or .env stays allowed.
+_secret_patterns='
+(^|[[:space:]/])\.ssh/
+(^|[[:space:]/=])\.bootstrap/env\.sh
+(^|[[:space:]/=])\.pi/agent/(auth|mcp)\.json
+(^|[[:space:]/=])\.config/gh/hosts\.yml
+(^|[[:space:]/=])\.docker/config\.json
+(^|[[:space:]/=])\.aws/credentials
+(^|[[:space:]/=])\.netrc([[:space:]]|$)
+(^|[[:space:]/=])\.claude\.json([[:space:]]|$)
+(^|[[:space:]/=])\.env([[:space:]]|$)
+(^|[[:space:]/=])\.env\.local([[:space:]]|$)
+(^|[[:space:]/=])\.env\.[[:alnum:]_-]+\.local([[:space:]]|$)
+'
+# shellcheck disable=SC2086 # word-split on purpose: one ERE per line
+for _p in $_secret_patterns; do
+  if matches "$_p"; then
+    block "that reads a secret store (ssh keys, shell env, agent auth, cloud credentials), which the settings deny list forbids. Ask dg for the one value a task really needs."
+  fi
+done
 
 exit 0

@@ -133,7 +133,12 @@ commit_lines_on_main() {
       checked=-1
       break
     }
-    if grep -vxFf "$tmp/main" "$tmp/added" | grep -q .; then
+    # Write the difference to a file rather than piping into `grep -q`: the
+    # reader exits early, the writer takes SIGPIPE, and `pipefail` would then
+    # report "no new lines" for a commit that has them — the direction that
+    # deletes a branch whose work is not on main.
+    grep -vxFf "$tmp/main" "$tmp/added" >"$tmp/new" || true
+    if [ -s "$tmp/new" ]; then
       checked=-1
       break
     fi

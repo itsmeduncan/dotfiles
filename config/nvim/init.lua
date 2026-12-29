@@ -38,7 +38,7 @@ vim.opt.termguicolors = true
 
 -- Default indent: 2 spaces (matches .editorconfig [*] rule)
 -- Language-specific overrides (4 for Python/Go/Swift/Kotlin) via FileType autocommands below
-vim.opt.backspace = "2"
+vim.opt.backspace = "indent,eol,start"
 vim.opt.expandtab = true
 vim.opt.shiftwidth = 2
 vim.opt.cindent = true
@@ -118,12 +118,28 @@ require("lazy").setup({
     build = ":TSUpdate",
     event = { "BufReadPost", "BufNewFile" },
     config = function()
-      require("nvim-treesitter").setup({
-        ensure_installed = {
-          "lua", "python", "typescript", "javascript", "tsx",
-          "json", "html", "css", "bash", "markdown", "swift", "kotlin",
-          "vim", "vimdoc", "yaml", "toml",
-        },
+      -- lazy-lock.json pins the `main` branch, whose API is `install()` plus
+      -- `vim.treesitter.start()`. `setup{ ensure_installed = ... }` is the old
+      -- master API: main's config module only accepts `install_dir`, so the
+      -- parser list below was silently ignored and no parser was ever fetched.
+      require("nvim-treesitter").install({
+        "lua", "python", "typescript", "javascript", "tsx",
+        "json", "html", "css", "bash", "markdown", "swift", "kotlin",
+        "vim", "vimdoc", "yaml", "toml",
+      })
+      -- Highlighting is Neovim's, not the plugin's: start it per buffer. The
+      -- pcall covers filetypes with no parser (start() raises for those).
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("treesitter_highlight", { clear = true }),
+        callback = function(ev)
+          local ok = pcall(vim.treesitter.start, ev.buf)
+          if not ok then
+            vim.notify_once(
+              "treesitter: no parser for " .. ev.match .. " (run :TSInstall " .. ev.match .. ")",
+              vim.log.levels.DEBUG
+            )
+          end
+        end,
       })
     end,
   },

@@ -17,7 +17,7 @@ cd dotfiles
 - `--dry-run` — preview every mutating action as `[DRY] would: ...` without executing
 - `--check` — audit mode: report drift (symlinks, Brewfile, mise, macOS defaults), change nothing; exits 1 on any warning
 - `--skip=a,b` / `--only=a,b` — skip or isolate phases: `preflight brew symlinks mise agents runtimes android macos ssh`
-- `--snapshot` — write `bootstrap-state.snapshot` recording current versions of every brew/mise tool, submodule, and plugin
+- `--snapshot` — write `bootstrap-state.snapshot` recording current versions of every brew/mise tool and plugin
 
 The installer is idempotent and skips already-satisfied work (Brewfile check, nvim lazy-lock hash, tmux plugin dirs).
 
