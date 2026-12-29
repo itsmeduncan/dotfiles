@@ -61,8 +61,19 @@ for c in "pkill -f vite" "killall node" "cd app && pkill node" "sudo pkill x" \
   check "bash-guard blocks: $c" 'blocked "$c"'
 done
 for c in "git status" "rg -n pkill src" "pgrep -f vite" "echo killall is banned" \
-  "git push origin main" "git push --force-with-lease origin feature/main-fix"; do
+  "git push origin main" "git push --force-with-lease origin feature/main-fix" \
+  "ssh -T git@github.com" "rg -n '\\.env' docs/" "cat .env.example" \
+  "rg -n 'secret' README.md"; do
   check "bash-guard allows: $c" 'allowed "$c"'
+done
+
+# Secret stores: the settings deny list covers Read(), which a Bash call skips.
+for c in "cat ~/.ssh/id_ed25519" "head -3 \$HOME/.bootstrap/env.sh" \
+  "jq . ~/.pi/agent/auth.json" "cat ~/.pi/agent/mcp.json" \
+  "rg -n token ~/.netrc" "cat ~/.aws/credentials" "bat ~/.docker/config.json" \
+  "cat ~/.config/gh/hosts.yml" "cat .env" "cat ./.env.local" \
+  "cat ~/.claude.json"; do
+  check "bash-guard blocks secret store: $c" 'blocked "$c"'
 done
 
 # --- forge-session -------------------------------------------------------------

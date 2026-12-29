@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # memory-capture.sh — Claude Code Stop hook that nudges a memory-capture
 # pass at the end of a substantive session, so the WRITE step of the memory
 # protocol stops being discretionary.
