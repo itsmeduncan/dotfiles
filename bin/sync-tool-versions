@@ -54,7 +54,7 @@ case "${1:-}" in
     echo "wrote $TOOL_VERSIONS"
     ;;
   -h | --help)
-    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     echo "Unknown arg: $1" >&2

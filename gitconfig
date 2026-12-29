@@ -21,11 +21,9 @@
 	absorb = absorb --and-rebase
 	lg = log --oneline --graph --decorate -20
 # ---------------------------------------------------------------------------
-# WARNING: Personal identity — forkers MUST change these or use includeIf
-# with a local ~/.gitconfig.personal. See git help config.
+# WARNING: Personal identity — forkers MUST change name/email, or override them
+# per machine with `includeIf` and a local gitconfig (see `git help config`).
 # ---------------------------------------------------------------------------
-# WARNING: Personal identity — forkers MUST change name/email or use
-# includeIf with a local gitconfig (see `git help config`).
 [user]
 	name = Duncan Grazier
 	email = itsmeduncan@users.noreply.github.com
@@ -127,9 +125,11 @@
 	clean = git-lfs clean -- %f
 [commit]
 	template = ~/.gitmessage
+# gh's credential helper, resolved from PATH (mise shims) rather than an
+# absolute path, so a second machine or a moved checkout still works.
 [credential "https://github.com"]
 	helper =
-	helper = !/Users/duncan/.local/share/mise/shims/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 	helper =
-	helper = !/Users/duncan/.local/share/mise/shims/gh auth git-credential
+	helper = !gh auth git-credential

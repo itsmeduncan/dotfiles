@@ -14,7 +14,7 @@
 #   --only=<phase>[,<phase>...]
 #               Inverse of --skip: run only these phases.
 #   --snapshot  Write bootstrap-state.snapshot recording current versions of
-#               every brew/mise tool, submodule, and plugin.
+#               every brew/mise tool and plugin.
 #   --help      Show this help.
 
 set -euo pipefail
