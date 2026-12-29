@@ -27,7 +27,7 @@ Personal coding preferences that apply to all projects.
 
 ## Working Style
 
-Every project's memory relearned these rules after dg corrected them. They apply everywhere. The same section is in this repo's `claude/CLAUDE.md` and `pi/AGENTS.md`, and in `~/.codex/AGENTS.md`; change all three together.
+Every project's memory relearned these rules after dg corrected them. They apply everywhere. This file is loaded by every harness — Claude Code as `~/.claude/CLAUDE.md`, Pi as `~/.pi/agent/AGENTS.md` — and `~/.codex/AGENTS.md` carries the same section; change them together.
 
 - **Finish directed work.** When dg names the work (a task, a queue, a fix), carry it to done. No "should I continue?", no option menus mid-task, no interim checkpoints; report once at the end. Confirming scope before setting up or installing something on this machine is the one exception.
 - **Stop only at a real gate:** a decision only dg can make, an irreversible action outside the directive, or an external blocker. Ask with `AskUserQuestion`, batch the questions, and keep working on everything else meanwhile.
@@ -40,7 +40,7 @@ Every project's memory relearned these rules after dg corrected them. They apply
 - **Paste commands, not pointers.** dg does not open runbooks; put the exact command inline.
 - **One task per session.** Hand work to the next session through the task record or the PR, not through a long context. Every turn re-reads the whole context; the context-guard hook says when a session has grown expensive.
 
-## Claude Code tool use
+## Tool use (Claude Code)
 
 - **Read before Edit.** View a file with `Read` (use `offset`/`limit` for a large one) before you `Edit` it. Output from `cat`, `sed` or `rg` does not count as a read, and `Edit` refuses the change.
 - **Worktree-isolated agents run git one command at a time.** In an agent spawned with `isolation: "worktree"`, run each git command alone, from the worktree root, with literal arguments: no `cd` chains, `&&`/`;`, `$(…)` or `eval`. The isolation check refuses compound git commands it cannot verify.
