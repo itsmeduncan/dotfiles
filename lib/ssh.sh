@@ -286,7 +286,11 @@ _ssh_git_host_paste() {
 
 _ssh_git_host_verify() {
   local host="$1" out
-  out="$(ssh -T -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "git@$host" 2>&1)"
+  # `|| true` is load-bearing: ssh exits 1 when the host prints its "you are
+  # authenticated, no shell access" banner, so a bare assignment would trip
+  # install.sh's `set -e` and abort a successful install. Several hosts also
+  # exit 255 on a rejected key, which must warn, not abort.
+  out="$(ssh -T -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "git@$host" 2>&1)" || true
   if printf '%s' "$out" | grep -qiE 'successfully authenticated|welcome to gitlab|authenticated via'; then
     ok "ssh git@$host works"
   else

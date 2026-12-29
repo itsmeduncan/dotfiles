@@ -39,10 +39,16 @@ run_ssh() {
   (
     export HOME="$TMP/home" PATH="$STUBS:$PATH" XDG_STATE_HOME="$TMP/home/.local/state"
     export CHECK_MODE="${CHECK_MODE:-0}" DRY_RUN=0
+    # install.sh runs lib/ssh.sh under these flags; STRICT=1 reproduces them.
+    if [ "${STRICT:-0}" = 1 ]; then set -euo pipefail; fi
     # shellcheck source=lib/ssh.sh
     . "$DOTFILES_DIR/lib/ssh.sh"
     _ssh_interactive() { [ "${INTERACTIVE:-1}" = 1 ]; }
-    _ssh_git_hosts
+    if [ -n "${VERIFY_HOST:-}" ]; then
+      _ssh_git_host_verify "$VERIFY_HOST"
+    else
+      _ssh_git_hosts
+    fi
     echo "WARN_COUNT=$WARN_COUNT"
   )
 }
@@ -107,6 +113,14 @@ stub gh 'exit 0'
 stub ssh 'echo "git@github.com: Permission denied (publickey)."; exit 255'
 out="$(printf 'y\nunencrypted\nn\nn\nn\n' | run_ssh 2>&1)"
 expect "a failed ssh -T warns" '[[ $out == *"WARN_COUNT=1"* ]] && [[ $out == *"ssh -T git@github.com"* ]]'
+
+# 8. install.sh runs lib/ssh.sh under `set -euo pipefail`. A non-zero ssh -T
+# must warn, not abort: ssh exits 1 on a successful GitHub login and 255 on a
+# rejected key, and the bare assignment used to kill the whole install.
+stub ssh 'echo "git@github.com: Permission denied (publickey)."; exit 255'
+out="$(STRICT=1 VERIFY_HOST=github.com run_ssh 2>&1)"
+expect "a non-zero ssh -T does not abort under set -e" '[[ $out == *WARN_COUNT* ]]'
+expect "a non-zero ssh -T still warns" '[[ $out == *WARN* ]]'
 
 if [ "$FAILS" -gt 0 ]; then
   printf '%d test(s) failed\n' "$FAILS"
