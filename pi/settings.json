@@ -15,5 +15,11 @@
   ],
   "terminal": {
     "showTerminalProgress": true
-  }
+  },
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 32000,
+    "keepRecentTokens": 40000
+  },
+  "defaultTools": ["+codemode"]
 }

@@ -120,6 +120,12 @@ jobs:
         run: |
           ./install.sh --skip=macos,ssh,android,runtimes
 
+      - name: Pi extensions behave
+        # The extensions drive the real Claude hooks, so this runs where the
+        # installer has already put bun (and the hooks) on the machine.
+        run: |
+          "$HOME/.local/bin/mise" x -- bun pi/tests/extensions.test.ts
+
       - name: Verify the install (--check exits 1 on any drift)
         run: |
           ./install.sh --check --skip=macos,ssh,android,runtimes

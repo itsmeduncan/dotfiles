@@ -44,13 +44,19 @@ EOF
   # key resolves from 1Password via models.json.
   link "$DOTFILES_DIR/pi/models.json" "$HOME/.pi/agent/models.json"
   link "$DOTFILES_DIR/pi/settings.json" "$HOME/.pi/agent/settings.json"
-  link "$DOTFILES_DIR/pi/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+  # One instruction file for every harness: claude/CLAUDE.md is loaded by Claude
+  # Code as ~/.claude/CLAUDE.md and by Pi as ~/.pi/agent/AGENTS.md. Pi reads
+  # "AGENTS.md" here and would otherwise need a second copy to keep in step.
+  link "$DOTFILES_DIR/claude/CLAUDE.md" "$HOME/.pi/agent/AGENTS.md"
   link "$DOTFILES_DIR/pi/themes/jellybeans-oled.json" "$HOME/.pi/agent/themes/jellybeans-oled.json"
-  # Extensions (claude-rules, auto-format) and subagent definitions (review,
-  # test, debug, pr, scaffold) — Pi's equivalents of Claude Code's rules loader,
-  # PostToolUse format hook, and claude/agents/.
+  # Extensions: rules loader, formatter, the Claude-hook adapters (bash guard,
+  # forge session), the memory-capture nudge, footer git state and the overlay
+  # providers — Pi's side of claude/hooks/ and claude/rules/.
   link "$DOTFILES_DIR/pi/extensions" "$HOME/.pi/agent/extensions"
   link "$DOTFILES_DIR/pi/agents" "$HOME/.pi/agent/agents"
+  # Prompt templates become slash commands (/handoff), the Pi side of the
+  # recurring workflows the skills do not already cover.
+  link "$DOTFILES_DIR/pi/prompts" "$HOME/.pi/agent/prompts"
 
   # Claude Code profile-wide config.
   link "$DOTFILES_DIR/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
