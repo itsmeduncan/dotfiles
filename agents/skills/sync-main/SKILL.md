@@ -47,9 +47,11 @@ current tip.
    subjects and a `[gone]` upstream are not evidence. A finished worktree is
    removed with its branch, without `--force`; a finished branch is deleted.
    `main`, `master` and release branches (`release`, `release/*`,
-   `release-*`, `releases/*`, also under a prefix) are never touched, and the
-   report lists a kept release branch. A word inside a feature name, such as
-   `feature/wr344-release-gate-state`, does not make a release branch.
+   `release-*`, `releases/*`) are never touched, with or without a worktree,
+   and the report lists a kept release branch. The same names count under a
+   prefix, but there `release-` needs a version after it: `hotfix/release-1` is
+   a release branch; `fix/release-and-recovery` and
+   `feature/wr344-release-gate-state` are not.
 5. Prints a report. It lists a removal only when git did it. It never prompts.
 
 If the report is wrong — it removed or kept the wrong thing — add the case to

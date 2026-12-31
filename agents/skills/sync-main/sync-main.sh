@@ -331,6 +331,8 @@ clean_worktree() {
     kept+=("worktree $wt (${br:-?}): locked")
   elif [ "$br" = "(detached)" ] || [ -z "$br" ]; then
     kept+=("worktree $wt: detached HEAD")
+  elif release_branch "$br"; then
+    kept+=("worktree $wt ($br): a release branch, never touched")
   elif in_use "$wt"; then
     kept+=("worktree $wt ($br): a running process uses it")
   elif [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]; then
@@ -349,11 +351,15 @@ clean_worktree() {
 }
 
 # A release line: "release" as a whole name segment (release, release/1.0,
-# release-2026.1, releases/x, hotfix/release-1). A word inside a feature name,
-# such as feature/wr344-release-gate-state, is not one.
+# release-2026.1, releases/x). Under a prefix, "release-" needs a version after
+# it (hotfix/release-1, hotfix/release-v2.1): fix/release-and-recovery is work
+# about releases, and so is feature/wr344-release-gate-state.
 release_branch() {
+  case "$1" in
+    release-*) return 0 ;;
+  esac
   case "/$1" in
-    */release | */release/* | */release-* | */releases/*) return 0 ;;
+    */release | */release/* | */releases/* | */release-[0-9]* | */release-v[0-9]*) return 0 ;;
   esac
   return 1
 }
