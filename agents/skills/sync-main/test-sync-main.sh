@@ -124,11 +124,15 @@ commit cp.txt "abandoned idea" "closed pr work"
 pr13_head=$(git rev-parse HEAD)
 git checkout -q main
 
-# "release" inside a feature name is not a release branch.
+# "release" inside a feature name is not a release branch, even as its first word.
 git branch feature/wr1-release-gate main
+git branch fix/release-and-recovery main
 
 # Must be KEPT.
 git branch release/1.0 main~2
+git branch hotfix/release-1 main~2
+git branch hotfix/release-v2.1 main~2
+git worktree add -q -b release/2.0 ../wt-release main # clean and merged, still a release line
 
 # Work after the head of closed PR #14.
 git checkout -q -b closed-pr-extra main
@@ -218,24 +222,26 @@ check "dry run changes nothing" '[ "$before" = "$after" ]'
 bash "$script" >"$root/run.out" 2>&1 || fail "script exited non-zero"
 
 has_branch() { git show-ref --verify --quiet "refs/heads/$1"; }
-for b in merged squashed picked squash-rewritten wt-merged pr-ahead relanded reworked closed-pr feature/wr1-release-gate; do
+for b in merged squashed picked squash-rewritten wt-merged pr-ahead relanded reworked closed-pr feature/wr1-release-gate fix/release-and-recovery; do
   check "removes finished branch $b" '! has_branch "$b"'
 done
 check "removes clean merged worktree" '[ ! -d ../wt-merged ]'
-for b in release/1.0 same-subject no-message gone pr-extra relanded-partial reworked-extra closed-pr-extra wt-untracked wt-modified wt-locked; do
+for b in release/1.0 hotfix/release-1 hotfix/release-v2.1 release/2.0 same-subject no-message gone pr-extra relanded-partial reworked-extra closed-pr-extra wt-untracked wt-modified wt-locked; do
   check "keeps branch $b" 'has_branch "$b"'
 done
 check "keeps untracked work" '[ -f ../wt-untracked/new.py ]'
 check "keeps modified worktree" 'grep -q edit ../wt-modified/README.md'
 check "keeps locked worktree" '[ -d ../wt-locked ]'
+check "keeps release worktree" '[ -d ../wt-release ]'
 check "keeps detached worktree" '[ -d ../wt-detached ]'
 check "main checkout is on main" '[ "$(git branch --show-current)" = main ]'
 check "main fast-forwarded to origin" '[ "$(git rev-parse main)" = "$(git rev-parse origin/main)" ] && [ -f upstream.txt ]'
 check "uncommitted edit kept in place" 'grep -q "local edit" README.md'
 check "untracked file kept in place" '[ -f untracked-note.txt ]'
 check "no stash created" '[ -z "$(git stash list)" ]'
-check "report lists 10 removals" 'grep -q "^Removed (10):" "$root/run.out"'
+check "report lists 11 removals" 'grep -q "^Removed (11):" "$root/run.out"'
 check "report names the kept release branch" 'grep -q "release/1.0: a release branch" "$root/run.out"'
+check "report names the kept release worktree" 'grep -q "wt-release (release/2.0): a release branch" "$root/run.out"'
 
 # --- second run is a no-op ----------------------------------------------------
 bash "$script" >"$root/run2.out" 2>&1
