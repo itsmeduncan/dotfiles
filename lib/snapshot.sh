@@ -23,8 +23,13 @@ snapshot_generate() {
 
   echo "## mise tools (from mise.toml)"
   if [ -f "$DOTFILES_DIR/mise.toml" ]; then
-    grep -E "^[[:space:]]*[\"a-z]" "$DOTFILES_DIR/mise.toml" \
-      | grep -E '=' | sed 's/^/  /'
+    # Only entries inside [tools]; settings such as minimum_release_age are
+    # not tools.
+    awk '
+      /^\[tools\]/ { in_tools = 1; next }
+      /^\[/ { in_tools = 0 }
+      in_tools && /^[[:space:]]*["a-z]/ && /=/ { print "  " $0 }
+    ' "$DOTFILES_DIR/mise.toml"
   fi
   echo ""
 
@@ -33,12 +38,22 @@ snapshot_generate() {
     # Capture what's actually installed for everything declared in Brewfile.
     # This catches the case where Brewfile says `brew "tmux"` (latest) but
     # the local install is pinned to a specific version.
-    brew bundle list --file="$DOTFILES_DIR/Brewfile" 2>/dev/null \
+    # --all includes casks; plain `brew bundle list` prints formulae only.
+    # Casks need their own --cask lookup: `brew list --versions` misses them.
+    # The `|| true` guards matter under `set -euo pipefail`: a missing package
+    # makes `brew list --versions` exit 1, and the formula lookup for a cask
+    # always misses. Without them the snapshot stops at the first cask.
+    brew bundle list --all --file="$DOTFILES_DIR/Brewfile" 2>/dev/null \
       | while read -r pkg; do
         local v
-        v="$(brew list --versions "$pkg" 2>/dev/null | awk '{$1=""; print substr($0,2)}')"
+        v="$(brew list --versions --formula "$pkg" 2>/dev/null \
+          | awk '{$1=""; print substr($0,2)}')" || true
+        if [ -z "$v" ]; then
+          v="$(brew list --versions --cask "$pkg" 2>/dev/null \
+            | awk '{$1=""; print substr($0,2)}')" || true
+        fi
         printf "  %-30s %s\n" "$pkg" "${v:-(not installed)}"
-      done
+      done || true
   fi
   echo ""
 

@@ -19,7 +19,7 @@ _ssh_interactive() { [ -t 0 ]; }
 _ssh_keygen() {
   local key="$1" comment="$2" answer
   printf "Use a passphrase (recommended)? (Y/unencrypted) "
-  read -r answer
+  if ! read -r answer; then return 1; fi
   [ -d "$HOME/.ssh" ] || mkdir -m 700 "$HOME/.ssh"
   if [ "$answer" = "unencrypted" ]; then
     log "Making an UNENCRYPTED key. Add a passphrase later with: ssh-keygen -p -f $key"
@@ -107,7 +107,10 @@ _ssh_key() {
 
   local answer
   printf "No SSH key found. Generate one? (y/N) "
-  read -r answer
+  if ! read -r answer; then
+    log "No answer; skipping SSH key generation."
+    return 0
+  fi
   case "$answer" in
     y | Y) ;;
     *)
@@ -184,7 +187,10 @@ _ssh_git_host() {
 
   local answer
   printf "Make an SSH key for %s? (y/N) " "$host"
-  read -r answer
+  if ! read -r answer; then
+    log "No answer for $host; skipping (not recorded as declined)."
+    return 0
+  fi
   case "$answer" in
     y | Y) ;;
     *)
@@ -290,7 +296,8 @@ _ssh_git_host_verify() {
   # authenticated, no shell access" banner, so a bare assignment would trip
   # install.sh's `set -e` and abort a successful install. Several hosts also
   # exit 255 on a rejected key, which must warn, not abort.
-  out="$(ssh -T -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "git@$host" 2>&1)" || true
+  # Keep ssh's default host-key check (ask on first contact); never auto-accept.
+  out="$(ssh -T -o ConnectTimeout=10 "git@$host" 2>&1)" || true
   if printf '%s' "$out" | grep -qiE 'successfully authenticated|welcome to gitlab|authenticated via'; then
     ok "ssh git@$host works"
   else

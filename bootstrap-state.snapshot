@@ -40,7 +40,6 @@
   "npm:@mariozechner/pi-coding-agent" = "0.73.1"
   swiftlint = "0.65.1"
   atuin   = "18.24.2"
-  minimum_release_age = "7d"
 
 ## Brewfile formulae + casks
   tmux                           3.8a
@@ -56,7 +55,20 @@
   yazi                           26.9.1
   git-absorb                     0.9.0
   duti                           1.5.4_1
-  cocoapods                      1.17.0_1
+  cocoapods                      1.17.0_2
+  orbstack                       2.3.2,25458
+  1password                      8.12.50
+  1password-cli                  2.44.0
+  slack                          4.53.304
+  notion                         7.48.0
+  obsidian                       1.12.7
+  tailscale-app                  1.98.5
+  lm-studio                      0.4.32,3
+  gcloud-cli                     565.0.0
+  keepingyouawake                1.6.8
+  visual-studio-code             1.151.1
+  font-meslo-lg-nerd-font        3.5.1
+  android-commandlinetools       17093898
 
 ## nvim plugins (lazy-lock.json sha)
   lazy-lock.json sha256: 03fbdec4ce6f3628cfdb1116caea2bedd0ae1da139c8aa208b8d076293f32bd3

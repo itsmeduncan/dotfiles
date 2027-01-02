@@ -16,10 +16,19 @@ cd dotfiles
 
 - `--dry-run` — preview every mutating action as `[DRY] would: ...` without executing
 - `--check` — audit mode: report drift (symlinks, Brewfile, mise, macOS defaults), change nothing; exits 1 on any warning
-- `--skip=a,b` / `--only=a,b` — skip or isolate phases: `preflight brew symlinks mise agents runtimes android macos ssh`
+- `--upgrade` — update mode: upgrade Brewfile packages and mise pins, refresh `.tool-versions`, prune stale symlinks and unused packages; cannot be combined with `--check`
+- `--skip=a,b` / `--only=a,b` — skip or isolate phases: `preflight brew symlinks mise agents runtimes android macos ssh` (`--only` and `--skip` cannot be combined)
 - `--snapshot` — write `bootstrap-state.snapshot` recording current versions of every brew/mise tool and plugin
 
 The installer is idempotent and skips already-satisfied work (Brewfile check, nvim lazy-lock hash, tmux plugin dirs).
+
+### Update
+
+```bash
+./install.sh --upgrade
+```
+
+This runs `brew bundle install` without `--no-upgrade` (upgrades the Brewfile packages), `brew bundle cleanup` (prompts, then removes packages no longer in the Brewfile), `mise upgrade --bump --prune` and `mise prune --yes` (upgrades and prunes tools), and `bin/sync-tool-versions`. It also removes stale symlinks that point into the repo. Review and commit any changes to `mise.toml` and `.tool-versions`, then run `./install.sh --snapshot` to record the new state. Upgrades can restart services, such as `postgresql@18`.
 
 ### What it does
 

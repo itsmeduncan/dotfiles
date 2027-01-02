@@ -67,12 +67,20 @@ link() {
   local src="$1" dst="$2"
   if [ "${CHECK_MODE:-0}" = "1" ]; then
     if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
-      ok "link OK: $dst → $src"
+      if [ -e "$src" ]; then
+        ok "link OK: $dst → $src"
+      else
+        warn "link BROKEN: $dst → $src (source is missing)"
+      fi
     elif [ -e "$dst" ]; then
       warn "link DRIFT: $dst exists but is not a symlink to $src"
     else
       warn "link MISSING: $dst → $src"
     fi
+    return 0
+  fi
+  if [ ! -e "$src" ]; then
+    warn "link source missing: $src (skipped $dst)"
     return 0
   fi
   if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
