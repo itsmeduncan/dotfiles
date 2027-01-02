@@ -4,6 +4,8 @@
   "defaultModel": "deepseek/deepseek-v4.1-flash-1017:tee",
   "theme": "jellybeans-oled",
   "defaultThinkingLevel": "high",
+  "quietStartup": true,
+  "hideThinkingBlock": true,
   "packages": [
     "npm:@hypabolic/pi-hypa",
     "npm:context-mode",
@@ -22,6 +24,32 @@
     "keepRecentTokens": 40000
   },
   "defaultTools": ["+codemode"],
+  "subagents": {
+    "defaultModel": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+    "defaultThinking": "medium",
+    "agentOverrides": {
+      "review": {
+        "model": "openrouter/anthropic/claude-sonnet-5.6",
+        "thinking": "high"
+      },
+      "reviewer": {
+        "model": "openrouter/anthropic/claude-sonnet-5.6",
+        "thinking": "high"
+      },
+      "oracle": {
+        "model": "openrouter/anthropic/claude-sonnet-5.6",
+        "thinking": "high"
+      },
+      "scout": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash",
+        "thinking": "low"
+      },
+      "pr": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash",
+        "thinking": "low"
+      }
+    }
+  },
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.71.0",
     "{\"source\":\"npm:@qraxiss/pi-gemini-auth\",\"scope\":\"user\"}": "0.5.1",

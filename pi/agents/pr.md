@@ -2,6 +2,8 @@
 name: pr
 description: Create a well-structured pull request from current changes
 tools: read, grep, find, ls, bash
+thinking: low
+memory: false
 systemPromptMode: replace
 inheritProjectContext: true
 inheritSkills: false

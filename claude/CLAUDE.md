@@ -69,6 +69,8 @@ Every project's memory relearned these rules after dg corrected them. They apply
   - Use vertical lists for complex steps.
   - Keep each paragraph to one topic. Use 6 sentences or fewer.
   - The only exception is when the user explicitly asks for a different format or a long-form artifact.
+- **Use the minimum words.** Answer first. Use one short paragraph or a short list. Use headings only for three or more topics. Do not write a preamble, a recap, or a closing line. Do not paste code unless asked. Cite `path:line`. Give each check result on one line.
+- **Do not narrate.** Do not describe tool calls or steps. Report only the result.
 - Be direct. Skip preamble.
 - **Never suggest clearing or a fresh session.** Do not recommend `/clear`, a new session, or a handoff "to save context," even when a context-guard hook fires. dg decides when to clear. Do not mention context cost.
 - **Never guess a cause you can check.** When a log, a state file, or a command can tell you why something failed, read it before you assert, theorize, or ask. Do not hand dg a theory, a stale reading, or an action that may not exist. Diagnose from the source, then act. After two failed attempts at a fix, go read the actual logs, not a third guess.
