@@ -26,6 +26,9 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: ["--maxkb=500"]
+        # Vendored skills ship large reference bundles (impeccable's browser
+        # script and font index); CI does not run this hook.
+        exclude: ^(agents/skills/|claude/skills/)
       - id: check-yaml
       - id: check-json
         exclude: ^(claude/skills/.*|\.vscode/)

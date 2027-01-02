@@ -27,7 +27,7 @@ Personal coding preferences that apply to all projects.
 
 ## Working Style
 
-Every project's memory relearned these rules after dg corrected them. They apply everywhere. This file is loaded by every harness — Claude Code as `~/.claude/CLAUDE.md`, Pi as `~/.pi/agent/AGENTS.md` — and `~/.codex/AGENTS.md` carries the same section; change them together.
+Every project's memory relearned these rules after dg corrected them. They apply everywhere. This file is loaded by every harness — Claude Code as `~/.claude/CLAUDE.md`, Pi as `~/.pi/agent/AGENTS.md`, omp as `~/.omp/agent/AGENTS.md` — and `~/.codex/AGENTS.md` carries the same section; change them together.
 
 - **Finish directed work.** When dg names the work (a task, a queue, a fix), carry it to done. No "should I continue?", no option menus mid-task, no interim checkpoints; report once at the end. Confirming scope before setting up or installing something on this machine is the one exception.
 - **Stop only at a real gate:** a decision only dg can make, an irreversible action outside the directive, or an external blocker. Ask with `AskUserQuestion`, batch the questions, and keep working on everything else meanwhile.
@@ -106,6 +106,6 @@ Persistent notes live in `~/notes/` — an Obsidian-style markdown vault edited 
 ## Machine-local instructions
 
 Instructions that name private hosts, projects or services live outside this
-public repo, in an untracked file on each machine. Claude Code loads it here:
+public repo, in an untracked file on each machine. Claude Code and omp load it here:
 
 @~/.config/dotfiles-local/claude/CLAUDE.md

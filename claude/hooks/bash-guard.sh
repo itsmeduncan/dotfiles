@@ -50,6 +50,8 @@ _secret_patterns='
 (^|[[:space:]/])\.ssh/
 (^|[[:space:]/=])\.bootstrap/env\.sh
 (^|[[:space:]/=])\.pi/agent/(auth|mcp)\.json
+(^|[[:space:]/=])\.omp/agent/(agent\.db|mcp\.json|secrets\.yml|models\.local\.json)([[:space:]]|$)
+(^|[[:space:]/=])\.omp/profiles/[^/[:space:]]+/agent/(agent\.db|mcp\.json|secrets\.yml|models\.local\.json)([[:space:]]|$)
 (^|[[:space:]/=])\.config/gh/hosts\.yml
 (^|[[:space:]/=])\.docker/config\.json
 (^|[[:space:]/=])\.aws/credentials

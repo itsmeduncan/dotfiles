@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "0.80.10",
-  "defaultProvider": "lmstudio",
-  "defaultModel": "qwen3-coder-next-mlx",
+  "lastChangelogVersion": "1.12.0",
+  "defaultProvider": "openrouter",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1017:tee",
   "theme": "jellybeans-oled",
   "defaultThinkingLevel": "high",
   "packages": [
@@ -21,5 +21,10 @@
     "reserveTokens": 32000,
     "keepRecentTokens": 40000
   },
-  "defaultTools": ["+codemode"]
+  "defaultTools": ["+codemode"],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.71.0",
+    "{\"source\":\"npm:@qraxiss/pi-gemini-auth\",\"scope\":\"user\"}": "0.5.1",
+    "{\"source\":\"npm:pi-prompt-template-model\",\"scope\":\"user\"}": "0.12.3"
+  }
 }

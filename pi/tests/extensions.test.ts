@@ -105,6 +105,11 @@ function tmpdir(): string {
 		"bash-guard gives a path tool the hook's verdict on agent auth",
 		(await blocked("read", { path: "/Users/x/.pi/agent/auth.json" })) === authOk,
 	);
+	const ompOk = await blocked("bash", { command: "cat ~/.omp/agent/agent.db" });
+	check(
+		"bash-guard gives a path tool the hook's verdict on omp auth",
+		(await blocked("read", { path: "/Users/x/.omp/agent/agent.db" })) === ompOk,
+	);
 	check("bash-guard allows an ordinary file read", (await verdict("read", { path: "/tmp/notes.md" })) === undefined);
 	check(
 		"bash-guard allows a .env.example read",

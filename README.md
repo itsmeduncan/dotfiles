@@ -28,7 +28,7 @@ The installer is idempotent and skips already-satisfied work (Brewfile check, nv
 - **brew** — install [Homebrew](https://brew.sh) if missing, then sync the [`Brewfile`](Brewfile): a slim set of things mise can't manage (tmux, postgresql@18, watchman, zsh plugins, mosh/nmap/wget, tlrc (`tldr`), yazi, git-absorb, cocoapods) plus GUI casks (OrbStack, 1Password + CLI, Slack, Notion, Tailscale, LM Studio, gcloud-cli, KeepingYouAwake, Visual Studio Code, MesloLGS Nerd Font)
 - **symlinks** — all dotfiles to `$HOME`; config dirs (`nvim`, `yazi`, `uv`, `bat`, `opencode`) to `~/.config/`; `pnpm` to `~/Library/Preferences/`; `bin/` utilities to `~/.dotfiles/bin/`
 - **mise** — symlink [`mise.toml`](mise.toml) to `~/.config/mise/config.toml`, then install everything declared there via [mise](https://mise.jdx.dev): all language runtimes (Node, Python, Ruby, Go, Java, Bun) plus most CLI tools (neovim, eza, bat, ripgrep, fd, zoxide, fzf, delta, direnv, gh, lazygit, pre-commit, uv, pnpm, just, jq, yq, hyperfine, dust, bottom, tokei, awscli, terraform, opencode, swiftlint, atuin, pi-coding-agent)
-- **agents** — shared agent skills from `agents/skills/` to `~/.claude/skills`, `~/.agents/skills`, and `~/.pi/agent/skills`; Claude Code config to `~/.claude/`; Pi config, extensions, subagents and prompt templates to `~/.pi/agent/`. `~/.pi/agent/AGENTS.md` is a link to the same `claude/CLAUDE.md` Claude Code reads, so both harnesses run one instruction set.
+- **agents** — shared agent skills from `agents/skills/` to `~/.claude/skills`, `~/.agents/skills`, `~/.pi/agent/skills`, and `~/.omp/agent/skills`; Claude Code config to `~/.claude/`; Pi config, extensions, subagents and prompt templates to `~/.pi/agent/`; omp config, models, theme, rules, agents and the shared Pi-compatible extensions to `~/.omp/agent/`. `~/.pi/agent/AGENTS.md` and `~/.omp/agent/AGENTS.md` are links to the same `claude/CLAUDE.md` Claude Code reads, so all three harnesses run one instruction set.
 - **runtimes** — oh-my-zsh, [Rust](https://rustup.rs) via rustup, [tpm](https://github.com/tmux-plugins/tpm) + tmux plugins, Neovim plugins via lazy.nvim
 - **android** — Android SDK via Homebrew commandlinetools (only when missing)
 - **macos** — productivity defaults (key repeat, Finder, Dock; version-aware, diff-before-write), application firewall
@@ -69,8 +69,9 @@ Global cross-agent skills live in `agents/skills/`.
 Claude consumes them through `claude/skills -> ../agents/skills`.
 Codex discovers them through `~/.agents/skills`. OpenCode is configured
 with `skills.paths` in `config/opencode/opencode.json`. Pi gets the
-same tree at `~/.pi/agent/skills` for agents that know to inspect a
-local skills directory.
+same tree at `~/.pi/agent/skills` and omp at `~/.omp/agent/skills`
+(plus `~/.agents/skills`) for agents that know to inspect a local skills
+directory.
 
 ---
 

@@ -1,3 +1,8 @@
+---
+description: One directive from dg is one branch and one change; split only for a named external blocker.
+alwaysApply: true
+---
+
 # Changes: one directive, one change
 
 **Never break up the work of a single directive into multiple changes.** When dg

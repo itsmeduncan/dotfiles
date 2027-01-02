@@ -21,11 +21,12 @@ agents/skills/, so a real secret committed into a hand-authored skill is still
 caught. Add a directory here only when vendoring more third-party docs.
 
 Real secrets never live in this repo: machine-local ones are in
-~/.bootstrap/env.sh, ~/.pi/agent/auth.json and ~/.pi/agent/mcp.json, all
+~/.bootstrap/env.sh, ~/.pi/agent/{auth,mcp}.json, and
+~/.omp/agent/{agent.db,mcp.json,secrets.yml,models.local.json}, all
 outside the tree and untracked.
 """
 paths = [
-  '''^agents/skills/(agents-sdk|basin|cf-cli|cloudflare|cloudflare-app-bootstrap|cloudflare-email-service|cloudflare-one|cloudflare-one-migrations|durable-objects|frameworks-on-cloudflare|gateway-workers|k2|nextjs-on-cloudflare|sandbox-migrate-to-next|sandbox-next|sandbox-sdk|sandbox-stable|turnstile-spin|web-perf|workers-best-practices|workers-development|workers-profiling|wrangler)/''',
+  '''^agents/skills/(agents-sdk|artifacts|basin|cf-cli|cloudflare|cloudflare-app-bootstrap|cloudflare-email-service|cloudflare-one|cloudflare-one-migrations|durable-objects|flagship|frameworks-on-cloudflare|gateway-workers|k2|nextjs-on-cloudflare|programmable-flow-protection|sandbox-migrate-to-next|sandbox-next|sandbox-sdk|sandbox-stable|turnstile-spin|web-perf|workers-best-practices|workers-development|workers-profiling|wrangler)/''',
 ]
 
 [[allowlists]]

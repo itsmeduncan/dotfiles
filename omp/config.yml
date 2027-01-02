@@ -1,0 +1,16 @@
+# omp (oh-my-pi) user settings — symlinked to ~/.omp/agent/config.yml by install.sh.
+#
+# omp rewrites this file when settings change (via /settings, omp config set),
+# so edits made in the app land here. Machine-local state and secrets stay in
+# the same directory and are never tracked (see CLAUDE.md).
+modelRoles:
+  default: openrouter/deepseek/deepseek-v4.1-flash-1214:high
+symbolPreset: nerd
+composer:
+  shape: band
+theme:
+  dark: jellybeans-oled
+  light: light
+update:
+  auto: true
+setupVersion: 3
