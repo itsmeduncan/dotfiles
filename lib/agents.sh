@@ -24,15 +24,20 @@ agents_run() {
   done
 
   # opencode auth seed (placeholder; user replaces with real keys).
-  # NOT symlinked — auth.json holds secrets and lives outside the repo.
-  if [ ! -f "$HOME/.local/share/opencode/auth.json" ]; then
+  # NOT symlinked — auth.json holds secrets and lives outside the repo. The
+  # file is created 0600 in a 0700 directory; existing files are tightened too.
+  local opencode_auth="$HOME/.local/share/opencode/auth.json"
+  if [ ! -f "$opencode_auth" ]; then
     if [ "${CHECK_MODE:-0}" = "1" ]; then
       warn "opencode auth.json missing — will be seeded on next install"
     elif [ "${DRY_RUN:-0}" = "1" ]; then
       would "seed ~/.local/share/opencode/auth.json with lm-studio placeholder"
     else
       mkdir -p "$HOME/.local/share/opencode"
-      cat >"$HOME/.local/share/opencode/auth.json" <<'EOF'
+      chmod 700 "$HOME/.local/share/opencode" 2>/dev/null || true
+      (
+        umask 077
+        cat >"$opencode_auth" <<'EOF'
 {
   "lm-studio": {
     "type": "api",
@@ -40,8 +45,12 @@ agents_run() {
   }
 }
 EOF
+      )
+      chmod 600 "$opencode_auth" 2>/dev/null || true
       ok "seeded opencode auth.json with lm-studio placeholder"
     fi
+  elif [ "${CHECK_MODE:-0}" != "1" ] && [ "${DRY_RUN:-0}" != "1" ]; then
+    chmod 600 "$opencode_auth" 2>/dev/null || true
   fi
 
   # Pi (earendil-works/pi) profile-wide config.

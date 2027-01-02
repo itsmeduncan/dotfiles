@@ -1,0 +1,47 @@
+name: updates
+
+# Weekly: report available upgrades for the mise pins in mise.toml and the
+# Brewfile entries recorded in bootstrap-state.snapshot. The job fails when an
+# update exists, and the run summary lists every available upgrade.
+# Updates are still applied by hand: ./install.sh --upgrade.
+
+on:
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  outdated:
+    name: Check outdated tools
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install pinned mise
+        run: |
+          export DOTFILES_DIR="$PWD"
+          # shellcheck disable=SC1091
+          . lib/_common.sh
+          # shellcheck disable=SC1091
+          . lib/mise.sh
+          _mise_binary
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
+
+      - name: Refresh Homebrew index
+        run: brew update
+
+      - name: Check for outdated tools
+        run: |
+          rc=0
+          ./bin/check-updates >"/tmp/updates.txt" 2>&1 || rc=$?
+          cat "/tmp/updates.txt"
+          {
+            echo "## Outdated tools"
+            echo '```'
+            cat "/tmp/updates.txt"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit "$rc"

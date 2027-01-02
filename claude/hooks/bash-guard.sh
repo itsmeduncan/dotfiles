@@ -47,19 +47,22 @@ fi
 # past the deny list. Only path operands match (start, whitespace, `/` or `=`
 # before them), so prose that mentions ssh or .env stays allowed.
 _secret_patterns='
-(^|[[:space:]/])\.ssh/
+(^|[[:space:]/=])\.ssh([/[:space:]]|$)
 (^|[[:space:]/=])\.bootstrap/env\.sh
 (^|[[:space:]/=])\.pi/agent/(auth|mcp)\.json
 (^|[[:space:]/=])\.omp/agent/(agent\.db|mcp\.json|secrets\.yml|models\.local\.json)([[:space:]]|$)
 (^|[[:space:]/=])\.omp/profiles/[^/[:space:]]+/agent/(agent\.db|mcp\.json|secrets\.yml|models\.local\.json)([[:space:]]|$)
+(^|[[:space:]/=])\.local/share/opencode/auth\.json([[:space:]]|$)
+(^|[[:space:]/=])\.claude/\.credentials\.json([[:space:]]|$)
+(^|[[:space:]/=])\.codex/auth\.json([[:space:]]|$)
+(^|[[:space:]/=])\.config/gcloud(/|[[:space:]]|$)
+(^|[[:space:]/=])\.config/dotfiles-local(/|[[:space:]]|$)
+(^|[[:space:]/=])\.kube/config([[:space:]]|$)
 (^|[[:space:]/=])\.config/gh/hosts\.yml
 (^|[[:space:]/=])\.docker/config\.json
-(^|[[:space:]/=])\.aws/credentials
+(^|[[:space:]/=])\.aws(/|[[:space:]]|$)
 (^|[[:space:]/=])\.netrc([[:space:]]|$)
 (^|[[:space:]/=])\.claude\.json([[:space:]]|$)
-(^|[[:space:]/=])\.env([[:space:]]|$)
-(^|[[:space:]/=])\.env\.local([[:space:]]|$)
-(^|[[:space:]/=])\.env\.[[:alnum:]_-]+\.local([[:space:]]|$)
 '
 # shellcheck disable=SC2086 # word-split on purpose: one ERE per line
 for _p in $_secret_patterns; do
@@ -67,5 +70,16 @@ for _p in $_secret_patterns; do
     block "that reads a secret store (ssh keys, shell env, agent auth, cloud credentials), which the settings deny list forbids. Ask dg for the one value a task really needs."
   fi
 done
+
+# .env files: block .env and env-specific files, but allow documentation
+# templates (.env.example, .env.sample, .env.template) when no real env file is
+# named. Read(**/.env.*) in settings covers the Read tool separately.
+_env_re='(^|[[:space:]/=])\.env(\.[[:alnum:]_.-]+)?([[:space:]]|$)'
+if matches "$_env_re"; then
+  _rest=$(printf '%s\n' "$cmd" | sed -E 's/(^|[[:space:]/=])\.env\.(example|sample|template)([[:space:]]|$)/ /g')
+  if printf '%s\n' "$_rest" | grep -qE -- "$_env_re"; then
+    block "that reads an .env file, which may hold secrets. Ask dg for the one value a task really needs."
+  fi
+fi
 
 exit 0

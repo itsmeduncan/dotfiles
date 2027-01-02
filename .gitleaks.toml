@@ -7,36 +7,34 @@ title = "dotfiles"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = """
-Vendored third-party skill documentation (the Cloudflare / Workers pack).
+# Vendored third-party skill docs carry placeholder credentials that trip two
+# default rules: generic-api-key (Cloudflare/Workers samples and the AWS
+# observability reference) and curl-auth-user (`curl --user "local:local"` in
+# the AWS Amplify docs). Scope each exemption to that rule ID and the vendored
+# directories: every other rule still scans the vendored trees, and these two
+# rules still scan hand-authored skills. Add a directory only when vendoring
+# more third-party docs.
+#
+# Real secrets never live in this repo: machine-local ones are in
+# ~/.bootstrap/env.sh, ~/.local/share/opencode/auth.json,
+# ~/.pi/agent/{auth,mcp}.json, and
+# ~/.omp/agent/{agent.db,mcp.json,secrets.yml,models.local.json}, all
+# outside the tree and untracked.
+[[rules]]
+id = "generic-api-key"
 
-These are prose docs whose code samples carry placeholder credentials —
-`Authorization: Bearer YOUR_API_TOKEN`, `"API_KEY": "sk-live-abc123..."` — and
-several of those samples appear in sections teaching people NOT to commit
-secrets. gitleaks flags them on the curl-auth-header and generic-api-key rules.
+  [[rules.allowlists]]
+  description = "Placeholder API keys in vendored Cloudflare and AWS skill docs."
+  paths = [
+    '''^agents/skills/(agents-sdk|artifacts|basin|cf-cli|cloudflare|cloudflare-app-bootstrap|cloudflare-email-service|cloudflare-one|cloudflare-one-migrations|durable-objects|flagship|frameworks-on-cloudflare|gateway-workers|k2|nextjs-on-cloudflare|programmable-flow-protection|sandbox-migrate-to-next|sandbox-next|sandbox-sdk|sandbox-stable|turnstile-spin|web-perf|workers-best-practices|workers-development|workers-profiling|wrangler)/''',
+    '''^agents/skills/(amazon-bedrock|aws-[a-z0-9-]+|launch-with-aws|ocr-document-processing-skill|signing-in-to-aws)/''',
+  ]
 
-Scoped to the vendored directories by name rather than to all of
-agents/skills/, so a real secret committed into a hand-authored skill is still
-caught. Add a directory here only when vendoring more third-party docs.
+[[rules]]
+id = "curl-auth-user"
 
-Real secrets never live in this repo: machine-local ones are in
-~/.bootstrap/env.sh, ~/.pi/agent/{auth,mcp}.json, and
-~/.omp/agent/{agent.db,mcp.json,secrets.yml,models.local.json}, all
-outside the tree and untracked.
-"""
-paths = [
-  '''^agents/skills/(agents-sdk|artifacts|basin|cf-cli|cloudflare|cloudflare-app-bootstrap|cloudflare-email-service|cloudflare-one|cloudflare-one-migrations|durable-objects|flagship|frameworks-on-cloudflare|gateway-workers|k2|nextjs-on-cloudflare|programmable-flow-protection|sandbox-migrate-to-next|sandbox-next|sandbox-sdk|sandbox-stable|turnstile-spin|web-perf|workers-best-practices|workers-development|workers-profiling|wrangler)/''',
-]
-
-[[allowlists]]
-description = """
-Vendored AWS skill documentation (written by the AWS CLI agent setup; each
-skill has an .aws-skill-metadata file). The samples carry placeholders that
-gitleaks flags: `curl --user "local:local"` for the local dev server, and a
-base64 pagination token (`eyJvZmZzZXQiOjEwMH0=`, which is {"offset":100}).
-Scoped by directory name, like the Cloudflare entry above.
-"""
-paths = [
-  '''^agents/skills/(amazon-bedrock|aws-[a-z0-9-]+|launch-with-aws|ocr-document-processing-skill|signing-in-to-aws)/''',
-]
+  [[rules.allowlists]]
+  description = "`curl --user local:local` dev-server sample in vendored AWS Amplify docs."
+  paths = [
+    '''^agents/skills/aws-amplify/''',
+  ]

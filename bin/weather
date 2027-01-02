@@ -1,8 +1,17 @@
 #!/bin/sh
-cache="/tmp/tmux_weather"
-tmp_cache="/tmp/tmux_weather.tmp.$$"
-# Refresh every 30 minutes; atomic write (write to tmp, then mv) avoids races
-if [ ! -f "$cache" ] || [ $(($(date +%s) - $(stat -f %m "$cache" 2>/dev/null))) -gt 1800 ]; then
+# Cache in the user cache dir with private permissions; a fixed /tmp path was
+# predictable and world-writable.
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles"
+mkdir -p "$cache_dir" 2>/dev/null || exit 0
+chmod 700 "$cache_dir" 2>/dev/null || true
+cache="$cache_dir/tmux_weather"
+umask 077
+
+# Refresh every 30 minutes; atomic write (tmp then mv) avoids races.
+mtime=$(stat -f %m "$cache" 2>/dev/null || stat -c %Y "$cache" 2>/dev/null || echo 0)
+if [ ! -f "$cache" ] || [ $(($(date +%s) - mtime)) -gt 1800 ]; then
+  tmp_cache=$(mktemp "$cache_dir/tmux_weather.XXXXXX") || exit 0
+  trap 'rm -f "$tmp_cache"' EXIT
   loc=$(curl -s --max-time 3 'https://ipinfo.io/loc' 2>/dev/null)
   if [ -n "$loc" ]; then
     lat=${loc%%,*}
@@ -32,6 +41,5 @@ if [ ! -f "$cache" ] || [ $(($(date +%s) - $(stat -f %m "$cache" 2>/dev/null))) 
       mv -f "$tmp_cache" "$cache"
     fi
   fi
-  rm -f "$tmp_cache"
 fi
 cat "$cache" 2>/dev/null

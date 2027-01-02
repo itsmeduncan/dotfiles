@@ -4,6 +4,11 @@
 . "$DOTFILES_DIR/lib/_common.sh"
 
 android_run() {
+  if [ "$(uname)" != "Darwin" ]; then
+    ok "not macOS — skipping Android SDK setup (install it with your package manager)"
+    return 0
+  fi
+
   if [ -d "$HOME/Library/Android/sdk" ]; then
     ok "Android SDK present"
     return 0

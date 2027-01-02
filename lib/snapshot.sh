@@ -60,7 +60,7 @@ snapshot_generate() {
   echo "## nvim plugins (lazy-lock.json sha)"
   if [ -f "$DOTFILES_DIR/config/nvim/lazy-lock.json" ]; then
     local hash
-    hash="$(shasum -a 256 "$DOTFILES_DIR/config/nvim/lazy-lock.json" | awk '{print $1}')"
+    hash="$(sha256_of "$DOTFILES_DIR/config/nvim/lazy-lock.json")"
     echo "  lazy-lock.json sha256: $hash"
   fi
   echo ""
@@ -77,9 +77,11 @@ snapshot_generate() {
   fi
   echo ""
 
-  echo "## macOS version"
+  echo "## OS"
   if [ "$(uname)" = "Darwin" ]; then
     echo "  $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
+  else
+    echo "  $(uname -srm)"
   fi
 }
 

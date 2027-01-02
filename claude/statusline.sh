@@ -66,6 +66,11 @@ else
   location="${dir_part}"
 fi
 
+# Strip control bytes from path- and model-derived text so a crafted directory
+# or model name cannot inject terminal escapes into the status line.
+location=$(printf '%s' "$location" | tr -d '\000-\037\177')
+model=$(printf '%s' "$model" | tr -d '\000-\037\177')
+
 # Model
 model_part=""
 [ -n "$model" ] && model_part=" ${DIM}|${RESET} ${model}"
@@ -92,4 +97,4 @@ if [ -n "$five_pct" ] || [ -n "$week_pct" ]; then
   [ -n "$week_pct" ] && rate_part="${rate_part} 7d:$(printf '%.0f' "$week_pct" 2>/dev/null)%"
 fi
 
-printf "%b%b%b%b" "$location" "$model_part" "$ctx_part" "$rate_part"
+printf "%s%s%s%s" "$location" "$model_part" "$ctx_part" "$rate_part"

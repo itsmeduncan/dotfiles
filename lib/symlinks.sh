@@ -57,10 +57,23 @@ symlinks_run() {
   link "$DOTFILES_DIR/config/opencode/opencode.json" \
     "$HOME/.config/opencode/opencode.json"
 
-  # pnpm config lives under ~/Library/Preferences on macOS
-  link "$DOTFILES_DIR/config/pnpm" "$HOME/Library/Preferences/pnpm"
+  # pnpm config: macOS reads ~/Library/Preferences/pnpm; Linux uses the XDG
+  # config dir (~/.config/pnpm/config.yaml).
+  case "$(uname)" in
+    Darwin)
+      link "$DOTFILES_DIR/config/pnpm" "$HOME/Library/Preferences/pnpm"
+      ;;
+    *)
+      link "$DOTFILES_DIR/config/pnpm/config.yaml" "$HOME/.config/pnpm/config.yaml"
+      ;;
+  esac
 
-  # Obsidian notes vault, synced via iCloud Drive
+  # Rex key bindings: tracked only when the repo carries a config for them.
+  if [ -f "$DOTFILES_DIR/config/rex/init.lua" ]; then
+    link "$DOTFILES_DIR/config/rex/init.lua" "$HOME/.config/rex/init.lua"
+  fi
+
+  # Obsidian notes vault, synced via iCloud Drive (macOS only)
   _link_notes_vault
 }
 
@@ -103,6 +116,7 @@ _handle_stale_repo_link() {
 # Unlike the repo symlinks, the target lives in iCloud (not this repo) and the
 # source may hold real data — so this never clobbers a non-symlink ~/notes.
 _link_notes_vault() {
+  [ "$(uname)" = "Darwin" ] || return 0
   local target="$HOME/Library/Mobile Documents/com~apple~CloudDocs/notes"
   local dst="$HOME/notes"
 

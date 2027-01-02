@@ -9,9 +9,12 @@
 #   --check     Audit mode: report drift (missing symlinks, mise/brew/macos state)
 #               without making any changes.
 #   --upgrade   Update mode: upgrade Brewfile packages and mise pins, refresh
-#               .tool-versions, and remove Homebrew packages no longer in the
-#               Brewfile. May restart services (for example postgresql).
-#               Cannot be combined with --check.
+#               .tool-versions and bootstrap-state.snapshot. In a terminal it
+#               offers to remove packages no longer declared. May restart
+#               services (for example postgresql). Cannot be combined with
+#               --check.
+#   --prune     With --upgrade: remove packages no longer declared without
+#               prompting (`brew bundle cleanup --force`, `mise prune --yes`).
 #   --skip=<phase>[,<phase>...]
 #               Skip one or more phases. Phase names: preflight, brew, symlinks,
 #               mise, agents, runtimes, android, macos, ssh.
@@ -34,6 +37,7 @@ _PHASES=(preflight brew symlinks mise agents runtimes android macos ssh)
 DRY_RUN=0
 CHECK_MODE=0
 UPGRADE=0
+PRUNE=0
 SKIP_PHASES=""
 ONLY_PHASES=""
 ONLY_SET=0
@@ -68,6 +72,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY_RUN=1 ;;
     --check) CHECK_MODE=1 ;;
     --upgrade) UPGRADE=1 ;;
+    --prune) PRUNE=1 ;;
     --skip=*)
       SKIP_PHASES="${SKIP_PHASES:+$SKIP_PHASES,}${1#--skip=}"
       SKIP_SET=1
@@ -102,6 +107,10 @@ if [ "$UPGRADE" = 1 ] && [ "$SNAPSHOT_ONLY" = 1 ]; then
   echo "--upgrade cannot be combined with --snapshot." >&2
   exit 64
 fi
+if [ "$PRUNE" = 1 ] && [ "$UPGRADE" != 1 ]; then
+  echo "--prune requires --upgrade." >&2
+  exit 64
+fi
 
 ONLY_PHASES="$(_normalize_phases "$ONLY_PHASES")"
 SKIP_PHASES="$(_normalize_phases "$SKIP_PHASES")"
@@ -114,7 +123,7 @@ if [ "$SKIP_SET" = 1 ] && [ -z "$SKIP_PHASES" ]; then
   exit 64
 fi
 
-export DRY_RUN CHECK_MODE UPGRADE
+export DRY_RUN CHECK_MODE UPGRADE PRUNE
 
 # Reject a misspelled phase: `--only=bogus` used to skip every phase and
 # still print "install.sh complete".
@@ -180,6 +189,15 @@ for phase in "${_PHASES[@]}"; do
   log "▸ phase: $phase"
   "${phase}_run"
 done
+
+# An upgrade changes pins, locks and installed versions; refresh the snapshot
+# in the same run so it does not go stale. --dry-run previews the write.
+if [ "$UPGRADE" = "1" ]; then
+  # shellcheck source=lib/snapshot.sh
+  . "$DOTFILES_DIR/lib/snapshot.sh"
+  SNAPSHOT_MODE="write"
+  snapshot_run
+fi
 
 if [ "$WARN_COUNT" -gt 0 ]; then
   if [ "$CHECK_MODE" = "1" ]; then

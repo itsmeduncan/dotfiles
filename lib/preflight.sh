@@ -4,6 +4,17 @@
 . "$DOTFILES_DIR/lib/_common.sh"
 
 preflight_run() {
+  if [ "$(uname)" != "Darwin" ]; then
+    ok "not macOS — skipping Xcode CLI tools"
+    local tool
+    for tool in curl git zsh; do
+      if ! command -v "$tool" >/dev/null 2>&1; then
+        warn "$tool not found — install it with your package manager, then rerun ./install.sh"
+      fi
+    done
+    return 0
+  fi
+
   if xcode-select -p &>/dev/null; then
     ok "Xcode CLI tools present"
     return 0

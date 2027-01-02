@@ -10,9 +10,29 @@
  * Adapted from the pi-coding-agent examples/extensions/claude-rules.ts.
  */
 
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+/**
+ * Project .claude/rules files are attacker-controlled text in a cloned repo:
+ * they end up in the system prompt. Only inject them from the user's own
+ * GitHub org (the same trust boundary as Claude's autoMode.environment), or
+ * when CLAUDE_RULES_TRUST_ANY=1 is set for a trusted local checkout.
+ */
+function isTrustedProject(cwd: string): boolean {
+	if (process.env.CLAUDE_RULES_TRUST_ANY === "1") return true;
+	try {
+		const url = execFileSync("git", ["-C", cwd, "remote", "get-url", "origin"], {
+			encoding: "utf8",
+			stdio: ["ignore", "pipe", "ignore"],
+		}).trim();
+		return /github\.com[:/]itsmeduncan\//i.test(url);
+	} catch {
+		return false;
+	}
+}
 
 /** Recursively find all .md files in a directory. */
 function findMarkdownFiles(dir: string, basePath = ""): string[] {
@@ -36,6 +56,13 @@ export default function claudeRulesExtension(pi: ExtensionAPI) {
 	pi.on("session_start", async (_event, ctx) => {
 		const rulesDir = path.join(ctx.cwd, ".claude", "rules");
 		ruleFiles = findMarkdownFiles(rulesDir);
+		if (ruleFiles.length > 0 && !isTrustedProject(ctx.cwd)) {
+			if (ctx.hasUI) {
+				ctx.ui.notify(`Ignored ${ruleFiles.length} rule(s) in untrusted repo .claude/rules/`, "info");
+			}
+			ruleFiles = [];
+			return;
+		}
 		if (ruleFiles.length > 0 && ctx.hasUI) {
 			ctx.ui.notify(`Found ${ruleFiles.length} rule(s) in .claude/rules/`, "info");
 		}
@@ -50,7 +77,7 @@ export default function claudeRulesExtension(pi: ExtensionAPI) {
 				event.systemPrompt +
 				`
 
-## Project Rules
+## Project Rules (trusted origin)
 
 The following project rules are available in .claude/rules/:
 

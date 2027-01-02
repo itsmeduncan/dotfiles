@@ -72,9 +72,13 @@ for c in "cat ~/.ssh/id_ed25519" "head -3 \$HOME/.bootstrap/env.sh" \
   "jq . ~/.pi/agent/auth.json" "cat ~/.pi/agent/mcp.json" \
   "cat ~/.omp/agent/agent.db" "jq . ~/.omp/agent/mcp.json" \
   "cat ~/.omp/agent/secrets.yml" "cat ~/.omp/agent/models.local.json" \
+  "cat ~/.local/share/opencode/auth.json" "cat ~/.claude/.credentials.json" \
+  "cat ~/.codex/auth.json" "cat ~/.config/gcloud/application_default_credentials.json" \
+  "cat ~/.config/dotfiles-local/opencode.json" "cat ~/.kube/config" \
+  "tar -cf /tmp/k.tar ~/.ssh" "cp -r ~/.ssh /tmp/" \
   "rg -n token ~/.netrc" "cat ~/.aws/credentials" "bat ~/.docker/config.json" \
   "cat ~/.config/gh/hosts.yml" "cat .env" "cat ./.env.local" \
-  "cat ~/.claude.json"; do
+  "cat .env.production" "cat .env.staging" "cat ~/.claude.json"; do
   check "bash-guard blocks secret store: $c" 'blocked "$c"'
 done
 

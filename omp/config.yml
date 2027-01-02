@@ -48,5 +48,5 @@ task:
     test: "@default"
     scaffold: "@default"
 update:
-  auto: true
+  auto: false
 setupVersion: 3
