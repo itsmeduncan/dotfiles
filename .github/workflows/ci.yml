@@ -156,5 +156,7 @@ jobs:
           "$HOME/.local/bin/mise" x -- bun pi/tests/extensions.test.ts
 
       - name: Verify the install (--check exits 1 on any drift)
+        # Activate the mise shims so the runtimes check finds nvim in this step.
         run: |
+          export PATH="$HOME/.local/share/mise/shims:$PATH"
           ./install.sh --check --skip=macos,ssh,android
