@@ -15,32 +15,62 @@ MISE_BIN="$HOME/.local/bin/mise"
 mise_run() {
   link "$DOTFILES_DIR/mise.toml" "$HOME/.config/mise/config.toml"
 
-  _mise_binary || return 0
-  export PATH="$HOME/.local/bin:$PATH"
+  # A missing or wrong mise binary must not skip the pre-commit hook check
+  # below. _mise_binary already reports the drift.
+  if _mise_binary; then
+    export PATH="$HOME/.local/bin:$PATH"
 
-  if [ "${CHECK_MODE:-0}" = "1" ]; then
-    if mise current &>/dev/null && ! mise current 2>&1 | grep -qiE 'missing|not installed'; then
-      ok "mise tools satisfied"
+    if [ "${CHECK_MODE:-0}" = "1" ]; then
+      if mise current &>/dev/null && ! mise current 2>&1 | grep -qiE 'missing|not installed'; then
+        ok "mise tools satisfied"
+      else
+        warn "mise tools drift — run 'mise install'"
+      fi
     else
-      warn "mise tools drift — run 'mise install'"
-    fi
-    return 0
-  fi
+      log "Activating mise + installing pinned tools..."
+      # shellcheck disable=SC1091
+      eval "$(mise activate bash)"
 
-  log "Activating mise + installing pinned tools..."
-  # shellcheck disable=SC1091
-  eval "$(mise activate bash)"
-
-  if [ "${DRY_RUN:-0}" = "1" ]; then
-    would "mise install"
-  else
-    if ! _mise_install; then
-      warn "mise install failed 3 times; run 'mise install' to see the failed tools"
+      if [ "${DRY_RUN:-0}" = "1" ]; then
+        if [ "${UPGRADE:-0}" = "1" ]; then
+          would "mise upgrade --bump --prune (bumps mise.toml pins)"
+        fi
+        would "mise install"
+        if [ "${UPGRADE:-0}" = "1" ]; then
+          would "mise prune --yes (removes versions no config uses)"
+          would "bin/sync-tool-versions"
+        fi
+      else
+        if [ "${UPGRADE:-0}" = "1" ]; then
+          log "Upgrading mise tools and bumping mise.toml pins..."
+          if mise upgrade --bump --prune; then
+            ok "mise tools upgraded"
+          else
+            warn "mise upgrade failed for one or more tools; run 'mise upgrade --bump' to retry"
+          fi
+        fi
+        if ! _mise_install; then
+          warn "mise install failed 3 times; run 'mise install' to see the failed tools"
+        fi
+        if [ "${UPGRADE:-0}" = "1" ]; then
+          if mise prune --yes; then
+            ok "unused mise versions pruned"
+          else
+            warn "mise prune failed; run 'mise prune' to see the unused versions"
+          fi
+          if "$DOTFILES_DIR/bin/sync-tool-versions"; then
+            ok ".tool-versions refreshed from mise.toml"
+          else
+            warn "bin/sync-tool-versions failed; run it by hand"
+          fi
+          log "mise.toml and .tool-versions changed; review and commit them"
+        fi
+        # `mise activate` updates PATH from a prompt hook, which never runs in a
+        # script: refresh it now so later phases find the tools just installed
+        # (nvim for the plugin sync, pre-commit below).
+        eval "$(mise hook-env -s bash)"
+      fi
     fi
-    # `mise activate` updates PATH from a prompt hook, which never runs in a
-    # script: refresh it now so later phases find the tools just installed
-    # (nvim for the plugin sync, pre-commit below).
-    eval "$(mise hook-env -s bash)"
   fi
 
   _precommit_hook

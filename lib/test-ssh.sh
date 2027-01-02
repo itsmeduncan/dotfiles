@@ -31,8 +31,11 @@ stub() {
 stub ssh 'echo "Hi dg! You have successfully authenticated, but GitHub does not provide shell access."; exit 1'
 stub ssh-add
 stub pbcopy 'cat >/dev/null'
-stub open
 stub gh 'exit 0'
+# Homebrew bash 5.3 ships `uname` and `open` as builtins, which win over PATH
+# stubs. Functions take precedence over builtins, so define these two here.
+uname() { echo Darwin; }
+open() { printf 'open %s\n' "$*" >>"$CALLS"; }
 
 # Each case runs in a fresh subshell with HOME and PATH set.
 run_ssh() {
@@ -65,6 +68,12 @@ out="$(INTERACTIVE=0 run_ssh 2>&1 </dev/null)"
 expect "a run without a terminal makes no key" '[ ! -e "$TMP/home/.ssh/id_ed25519_github" ]'
 expect "a run without a terminal does not warn" '[[ $out == *"WARN_COUNT=0"* ]]'
 
+# 2b. A terminal whose stdin is EOF: prompts skip, no abort, no decline recorded.
+out="$(STRICT=1 INTERACTIVE=1 run_ssh 2>&1 </dev/null)"
+expect "EOF at a prompt does not abort under set -e" '[[ $out == *WARN_COUNT=* ]]'
+expect "EOF at a prompt does not warn" '[[ $out == *"WARN_COUNT=0"* ]]'
+expect "EOF at the host prompt records no decline" '[ ! -e "$TMP/home/.local/state/dotfiles/ssh-git-hosts-declined" ]'
+
 # 3. Yes to GitHub (gh logged in), no to the rest.
 out="$(printf 'y\nunencrypted\nn\nn\nn\n' | run_ssh 2>&1)"
 conf="$TMP/home/.ssh/config.d/git-github.conf"
@@ -74,6 +83,7 @@ expect "the host block skips the 1Password agent" 'grep -q "IdentityAgent none" 
 expect "the host block is mode 600" '[ "$(perl -e "printf q(%o), (stat shift)[2] & 07777" "$conf")" = 600 ]'
 expect "uploads the key with gh" 'grep -q "^gh ssh-key add .*id_ed25519_github.pub" "$CALLS"'
 expect "verifies with ssh -T" 'grep -q "^ssh -T .*git@github.com" "$CALLS"'
+expect "verify does not auto-accept an unknown host key" '! grep -q "StrictHostKeyChecking=accept-new" "$CALLS"'
 expect "a verified key does not warn" '[[ $out == *"WARN_COUNT=0"* ]]'
 expect "makes no key for declined hosts" '[ ! -e "$TMP/home/.ssh/id_ed25519_gitlab" ]'
 expect "records the declined hosts" '[ "$(cat "$TMP/home/.local/state/dotfiles/ssh-git-hosts-declined")" = "$(printf "gitlab\ncodeberg\nbitbucket")" ]'
@@ -100,7 +110,6 @@ rm -rf "${TMP:?}/home"
 mkdir -p "$TMP/home"
 : >"$CALLS"
 stub gh 'exit 1'
-stub uname 'echo Darwin'
 out="$(printf 'y\nunencrypted\n\nn\nn\nn\n' | run_ssh 2>&1)"
 expect "without gh login, copies the key" 'grep -q "^pbcopy" "$CALLS"'
 expect "without gh login, opens the GitHub page" 'grep -q "^open https://github.com/settings/ssh/new" "$CALLS"'

@@ -9,11 +9,15 @@ runtimes_run() {
   if [ ! -d "$HOME/.oh-my-zsh" ]; then
     if [ "${CHECK_MODE:-0}" = "1" ]; then
       warn "oh-my-zsh not installed"
+    elif [ "${DRY_RUN:-0}" = "1" ]; then
+      would "install oh-my-zsh (--unattended --keep-zshrc)"
     else
       log "Installing oh-my-zsh..."
-      run "install oh-my-zsh" sh -c \
-        "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
-        "" --unattended --keep-zshrc
+      if _install_oh_my_zsh; then
+        ok "oh-my-zsh installed"
+      else
+        warn "oh-my-zsh install failed; check the network and run ./install.sh --only=runtimes"
+      fi
     fi
   else
     ok "oh-my-zsh present"
@@ -21,13 +25,18 @@ runtimes_run() {
 
   # Rust (rustup — mise can manage rust but rustup is canonical for the
   # full toolchain including rustfmt/clippy/cross-target installs).
-  if ! command -v rustup &>/dev/null; then
+  if ! _rustup_present; then
     if [ "${CHECK_MODE:-0}" = "1" ]; then
       warn "rustup not installed"
+    elif [ "${DRY_RUN:-0}" = "1" ]; then
+      would "install rustup (sh.rustup.rs -y)"
     else
       log "Installing Rust via rustup..."
-      run "install rustup" \
-        sh -c "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+      if _install_rustup && _rustup_present; then
+        ok "rustup installed"
+      else
+        warn "rustup install failed; check the network and run ./install.sh --only=runtimes"
+      fi
     fi
   else
     ok "rustup present"
@@ -37,10 +46,16 @@ runtimes_run() {
   if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
     if [ "${CHECK_MODE:-0}" = "1" ]; then
       warn "tpm not installed"
+    elif [ "${DRY_RUN:-0}" = "1" ]; then
+      would "git clone https://github.com/tmux-plugins/tpm $HOME/.tmux/plugins/tpm"
     else
       log "Installing tpm..."
-      run "git clone tpm" git clone https://github.com/tmux-plugins/tpm \
-        "$HOME/.tmux/plugins/tpm"
+      if run "git clone tpm" git clone https://github.com/tmux-plugins/tpm \
+        "$HOME/.tmux/plugins/tpm"; then
+        ok "tpm installed"
+      else
+        warn "tpm clone failed; check the network and run ./install.sh --only=runtimes"
+      fi
     fi
   else
     ok "tpm present"
@@ -66,7 +81,11 @@ runtimes_run() {
   # changed since the last sync — `Lazy! sync` is a 5-30s no-op when up to
   # date, and that's the common case across re-runs.
   if ! command -v nvim &>/dev/null; then
-    [ "${CHECK_MODE:-0}" = "1" ] || warn "nvim not on PATH; skipped the Neovim plugin sync (run 'mise install', then this phase again)"
+    if [ "${CHECK_MODE:-0}" = "1" ]; then
+      warn "nvim not on PATH — cannot check Neovim plugin state (run 'mise install')"
+    else
+      warn "nvim not on PATH; skipped the Neovim plugin sync (run 'mise install', then this phase again)"
+    fi
   elif [ "${CHECK_MODE:-0}" != "1" ]; then
     if _nvim_plugins_satisfied; then
       ok "nvim plugins satisfied (lazy-lock unchanged since last sync)"
@@ -81,6 +100,37 @@ runtimes_run() {
       fi
     fi
   fi
+}
+
+_rustup_present() {
+  command -v rustup &>/dev/null || [ -x "$HOME/.cargo/bin/rustup" ]
+}
+
+# Download to a temp file first: a curl failure inside `$(curl ...)` or
+# `curl | sh` leaves an empty script, and `sh` exits 0 on empty input.
+_install_oh_my_zsh() {
+  local script rc
+  script="$(mktemp)"
+  if ! curl -fsSL --retry 3 -o "$script" \
+    https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh; then
+    rm -f "$script"
+    return 1
+  fi
+  if sh "$script" --unattended --keep-zshrc; then rc=0; else rc=1; fi
+  rm -f "$script"
+  [ "$rc" -eq 0 ] && [ -d "$HOME/.oh-my-zsh" ]
+}
+
+_install_rustup() {
+  local script rc
+  script="$(mktemp)"
+  if ! curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$script" https://sh.rustup.rs; then
+    rm -f "$script"
+    return 1
+  fi
+  if sh "$script" -y; then rc=0; else rc=1; fi
+  rm -f "$script"
+  return "$rc"
 }
 
 # Satisfied when every `set -g @plugin 'owner/name'` in tmux.conf has a

@@ -5,16 +5,38 @@
 # shellcheck source=lib/_common.sh
 . "$DOTFILES_DIR/lib/_common.sh"
 
-# Files in repo root that get symlinked to ~/.<name>
+# Files in repo root that get symlinked to ~/.<name>. A name that already
+# starts with a dot links to ~/<name> (so `.editorconfig` → ~/.editorconfig).
 _HOME_FILES=(
+  .editorconfig
   bunfig.toml gemrc gitconfig gitignore gitmessage
   npmrc psqlrc tmux.conf vimrc zprofile zshrc
 )
 
+# Directories that hold links managed here. Stale repo links in these are
+# removed (or reported in --check mode) by _prune_stale_repo_links.
+_PRUNE_ROOTS=(
+  "$HOME/.config"
+  "$HOME/.ssh"
+  "$HOME/.claude"
+  "$HOME/.pi"
+  "$HOME/.omp"
+  "$HOME/.agents"
+  "$HOME/.dotfiles"
+  "$HOME/Library/Preferences"
+)
+
 symlinks_run() {
+  _prune_stale_repo_links
+
   # Home-dir dotfiles
+  local file dst
   for file in "${_HOME_FILES[@]}"; do
-    link "$DOTFILES_DIR/$file" "$HOME/.$file"
+    case "$file" in
+      .*) dst="$HOME/$file" ;;
+      *) dst="$HOME/.$file" ;;
+    esac
+    link "$DOTFILES_DIR/$file" "$dst"
   done
 
   # ~/.dotfiles/bin (stale dir cleanup before symlinking)
@@ -35,21 +57,46 @@ symlinks_run() {
   link "$DOTFILES_DIR/config/opencode/opencode.json" \
     "$HOME/.config/opencode/opencode.json"
 
-  # Ghostty left the repo for Rex. Remove the link it left, which now dangles.
-  local stale="$HOME/.config/ghostty/config"
-  if [ -L "$stale" ] && [ "$(readlink "$stale")" = "$DOTFILES_DIR/config/ghostty/config" ]; then
-    if [ "${CHECK_MODE:-0}" = "1" ]; then
-      warn "stale link $stale (run ./install.sh --only=symlinks)"
-    else
-      run "rm $stale (stale Ghostty link)" rm "$stale"
-    fi
-  fi
-
   # pnpm config lives under ~/Library/Preferences on macOS
   link "$DOTFILES_DIR/config/pnpm" "$HOME/Library/Preferences/pnpm"
 
   # Obsidian notes vault, synced via iCloud Drive
   _link_notes_vault
+}
+
+# Remove symlinks in the managed home directories that point into this repo
+# but no longer resolve: the target was renamed or removed from the repo (for
+# example the old config/ghostty/config link left when Rex replaced Ghostty).
+_prune_stale_repo_links() {
+  local l root
+  while IFS= read -r l; do
+    _handle_stale_repo_link "$l"
+  done < <(find "$HOME" -maxdepth 1 -type l 2>/dev/null)
+  for root in "${_PRUNE_ROOTS[@]}"; do
+    [ -d "$root" ] || continue
+    while IFS= read -r l; do
+      _handle_stale_repo_link "$l"
+    done < <(find "$root" -type l 2>/dev/null)
+  done
+}
+
+_handle_stale_repo_link() {
+  local l="$1" t
+  t="$(readlink "$l")" || return 0
+  case "$t" in
+    "$DOTFILES_DIR" | "$DOTFILES_DIR"/*) ;;
+    *) return 0 ;;
+  esac
+  # A live link resolves; only broken repo links are stale.
+  [ -e "$l" ] && return 0
+  if [ "${CHECK_MODE:-0}" = "1" ]; then
+    warn "stale link: $l → $t (run ./install.sh --only=symlinks)"
+  elif [ "${DRY_RUN:-0}" = "1" ]; then
+    would "rm $l (stale link → $t)"
+  else
+    rm "$l"
+    log "removed stale link: $l → $t"
+  fi
 }
 
 # Link ~/notes to the iCloud-synced Obsidian vault.
