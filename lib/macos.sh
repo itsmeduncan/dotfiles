@@ -51,7 +51,7 @@ set_default() {
 
 macos_run() {
   if [ "$(uname)" != "Darwin" ]; then
-    warn "Not on macOS — skipping defaults + firewall"
+    ok "not macOS — skipping macOS defaults + firewall"
     return 0
   fi
 

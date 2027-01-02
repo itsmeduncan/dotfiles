@@ -1,0 +1,130 @@
+#!/bin/bash
+# Report available upgrades for the mise pins and Brewfile packages.
+#
+# - mise: compares each [tools] pin in mise.toml with `mise latest`, which
+#   respects mise.toml's minimum_release_age setting.
+# - Homebrew: compares each Brewfile formula/cask with the version recorded in
+#   bootstrap-state.snapshot, so the check works on a machine (or CI runner)
+#   that has not installed the packages.
+#
+# Exit 0 when everything is current, 1 when updates exist. Used locally and by
+# .github/workflows/updates.yml.
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+MISE_TOML="$REPO_ROOT/mise.toml"
+BREWFILE="$REPO_ROOT/Brewfile"
+SNAPSHOT="$REPO_ROOT/bootstrap-state.snapshot"
+# Run from the repo so mise reads mise.toml (including minimum_release_age).
+cd "$REPO_ROOT"
+
+updates=0
+
+report_update() {
+  printf 'update  %-38s %s -> %s\n' "$1" "$2" "$3"
+  updates=$((updates + 1))
+}
+
+# --- mise pins -----------------------------------------------------------------
+if [ -f "$MISE_TOML" ]; then
+  if ! command -v mise >/dev/null 2>&1; then
+    echo "mise not on PATH; skipped the mise check" >&2
+  else
+    while IFS='|' read -r name version; do
+      [ -n "$name" ] || continue
+      # A vendor-prefixed pin such as temurin-17.0.21.1 stays on its vendor
+      # major line (17), so ask for the latest there rather than overall latest.
+      lookup="$name"
+      if [[ "$version" =~ ^([A-Za-z][A-Za-z0-9_]*)-([0-9]+) ]]; then
+        lookup="$name@${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
+      fi
+      latest="$(mise latest "$lookup" 2>/dev/null)" || latest=""
+      if [ -z "$latest" ]; then
+        printf 'warn    %-38s could not resolve latest\n' "mise:$name"
+        continue
+      fi
+      # Ignore build metadata (+N): temurin-17.0.21.1 and ...+2 are the same.
+      if [ "${latest%%+*}" != "${version%%+*}" ]; then
+        report_update "mise:$name" "$version" "$latest"
+      fi
+    done < <(
+      awk '
+        /^\[tools\]/ { in_tools = 1; next }
+        /^\[/ { in_tools = 0 }
+        in_tools && /=/ && !/^[[:space:]]*#/ { print }
+      ' "$MISE_TOML" | while IFS= read -r line; do
+        name="$(printf '%s' "$line" | sed -E 's/^[[:space:]]*(("[^"]+")|[^[:space:]=]+).*/\1/; s/^"//; s/"$//')"
+        if grep -q 'version[[:space:]]*=' <<<"$line"; then
+          version="$(printf '%s' "$line" | sed -E 's/.*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/')"
+        else
+          version="$(printf '%s' "$line" | sed -E 's/^[^=]*=[[:space:]]*"([^"]+)".*/\1/')"
+        fi
+        printf '%s|%s\n' "$name" "$version"
+      done
+    )
+  fi
+fi
+
+# --- Brewfile entries ----------------------------------------------------------
+if [ -f "$BREWFILE" ] && [ -f "$SNAPSHOT" ]; then
+  if ! command -v brew >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+    echo "brew or jq not on PATH; skipped the Brewfile check" >&2
+  else
+    snap_file="$(mktemp)"
+    trap 'rm -f "$snap_file"' EXIT
+    awk '
+      /^## Brewfile/ { in_brew = 1; next }
+      /^## / { in_brew = 0 }
+      in_brew && NF >= 2 { print $1 "\t" $2 }
+    ' "$SNAPSHOT" >"$snap_file"
+
+    compare_brew() { # compare_brew <kind> <name> <latest>
+      local kind="$1" name="$2" latest="$3" current
+      current="$(awk -F'\t' -v pkg="$name" '$1 == pkg { print $2 }' "$snap_file")" || true
+      [ -n "$current" ] || return 0
+      [ "$current" = "(not" ] && return 0
+      if [ "$latest" != "$current" ]; then
+        report_update "$kind:$name" "$current" "$latest"
+      fi
+    }
+
+    formulae=()
+    casks=()
+    while IFS= read -r line; do
+      kind="$(printf '%s' "$line" | sed -E 's/^(brew|cask)[[:space:]]+"([^"]+)".*/\1/')"
+      name="$(printf '%s' "$line" | sed -E 's/^(brew|cask)[[:space:]]+"([^"]+)".*/\2/')"
+      case "$kind" in
+        brew) formulae+=("$name") ;;
+        cask) casks+=("$name") ;;
+      esac
+    done < <(grep -E '^(brew|cask)[[:space:]]+"' "$BREWFILE" || true)
+
+    if [ "${#formulae[@]}" -gt 0 ]; then
+      formula_json="$(brew info --json=v2 --formula "${formulae[@]}" 2>/dev/null)" || formula_json=""
+      if [ -n "$formula_json" ]; then
+        while IFS=$'\t' read -r name latest; do
+          [ -n "$name" ] || continue
+          compare_brew formula "$name" "$latest"
+        done < <(printf '%s' "$formula_json" | jq -r '.formulae[] | "\(.name)\t\(.versions.stable)\(if (.revision // 0) > 0 then "_\(.revision)" else "" end)"')
+      fi
+    fi
+    if [ "${#casks[@]}" -gt 0 ]; then
+      cask_json="$(brew info --json=v2 --cask "${casks[@]}" 2>/dev/null)" || cask_json=""
+      if [ -n "$cask_json" ]; then
+        while IFS=$'\t' read -r name latest; do
+          [ -n "$name" ] || continue
+          compare_brew cask "$name" "$latest"
+        done < <(printf '%s' "$cask_json" | jq -r '.casks[] | "\(.token)\t\(.version)"')
+      fi
+    fi
+  fi
+fi
+
+if [ "$updates" -eq 0 ]; then
+  echo "All pinned tools and Brewfile entries are up to date."
+  exit 0
+fi
+echo
+echo "$updates update(s) available — run ./install.sh --upgrade, review the diff, and commit it."
+exit 1

@@ -93,6 +93,12 @@ link() {
       would "move existing $dst to $backup"
     else
       mv "$dst" "$backup"
+      # Backups may hold old secrets (settings, tokens): keep them private.
+      if [ -d "$backup" ]; then
+        chmod 700 "$backup" 2>/dev/null || true
+      else
+        chmod 600 "$backup" 2>/dev/null || true
+      fi
       log "moved existing $dst to $backup"
     fi
   fi
@@ -109,4 +115,24 @@ macos_major() {
   if [ "$(uname)" = "Darwin" ]; then
     sw_vers -productVersion | cut -d. -f1
   fi
+}
+
+# sha256_of <file> — print the lowercase SHA-256 hex digest of a file.
+# macOS has shasum; Linux has sha256sum.
+sha256_of() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    return 1
+  fi
+}
+
+# download_checked <url> <sha256> <dest> — download a file over HTTPS and
+# require its SHA-256 to match. Returns 1 on network error or mismatch.
+download_checked() {
+  local url="$1" sha="$2" dest="$3"
+  curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$dest" "$url" || return 1
+  [ "$(sha256_of "$dest")" = "$sha" ]
 }

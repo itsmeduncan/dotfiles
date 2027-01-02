@@ -4,6 +4,13 @@
 # shellcheck source=lib/_common.sh
 . "$DOTFILES_DIR/lib/_common.sh"
 
+# Pinned installer scripts and their SHA-256. Update both together when
+# refreshing; an unverified script is never piped to a shell.
+OH_MY_ZSH_COMMIT="632ed7fc4db05c69070e0aae261a16c0401ce89a"
+OH_MY_ZSH_INSTALL_SHA256="e014bc0b327a506de7f9db0d62149b2a41495d8a4630626c026904c2afbd7d6b"
+RUSTUP_COMMIT="390a7a0316bf6ff79e3509a7c021c5c15c765819"
+RUSTUP_INIT_SHA256="b29d1c46eb82164b68c9ee7aea8a2d4fa4d4f648a13721eefa8c77327aac2f27"
+
 runtimes_run() {
   # oh-my-zsh
   if [ ! -d "$HOME/.oh-my-zsh" ]; then
@@ -64,7 +71,10 @@ runtimes_run() {
   # tmux plugin install (headless). Skip if every plugin declared in
   # tmux.conf already has a directory under ~/.tmux/plugins — `install_plugins`
   # would otherwise re-clone-or-noop every install run (cheap but noisy).
-  if [ -f "$HOME/.tmux/plugins/tpm/bin/install_plugins" ] \
+  # On Linux tmux is not managed by this repo; skip cleanly when it is absent.
+  if ! command -v tmux &>/dev/null; then
+    log "tmux not on PATH; skipped tmux plugin sync"
+  elif [ -f "$HOME/.tmux/plugins/tpm/bin/install_plugins" ] \
     && [ "${CHECK_MODE:-0}" != "1" ]; then
     if _tmux_plugins_satisfied; then
       ok "tmux plugins satisfied"
@@ -111,8 +121,9 @@ _rustup_present() {
 _install_oh_my_zsh() {
   local script rc
   script="$(mktemp)"
-  if ! curl -fsSL --retry 3 -o "$script" \
-    https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh; then
+  if ! download_checked \
+    "https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/$OH_MY_ZSH_COMMIT/tools/install.sh" \
+    "$OH_MY_ZSH_INSTALL_SHA256" "$script"; then
     rm -f "$script"
     return 1
   fi
@@ -124,7 +135,9 @@ _install_oh_my_zsh() {
 _install_rustup() {
   local script rc
   script="$(mktemp)"
-  if ! curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$script" https://sh.rustup.rs; then
+  if ! download_checked \
+    "https://raw.githubusercontent.com/rust-lang/rustup/$RUSTUP_COMMIT/rustup-init.sh" \
+    "$RUSTUP_INIT_SHA256" "$script"; then
     rm -f "$script"
     return 1
   fi
@@ -151,7 +164,7 @@ _nvim_plugins_satisfied() {
   local marker current
   marker="$(_nvim_satisfied_marker)"
   [ -f "$marker" ] || return 1
-  current="$(shasum -a 256 "$DOTFILES_DIR/config/nvim/lazy-lock.json" 2>/dev/null | awk '{print $1}')"
+  current="$(sha256_of "$DOTFILES_DIR/config/nvim/lazy-lock.json" 2>/dev/null)" || true
   [ -n "$current" ] || return 1
   [ "$(cat "$marker" 2>/dev/null)" = "$current" ]
 }
@@ -160,6 +173,5 @@ _nvim_record_sync() {
   local marker
   marker="$(_nvim_satisfied_marker)"
   mkdir -p "$(dirname "$marker")"
-  shasum -a 256 "$DOTFILES_DIR/config/nvim/lazy-lock.json" 2>/dev/null \
-    | awk '{print $1}' >"$marker"
+  sha256_of "$DOTFILES_DIR/config/nvim/lazy-lock.json" >"$marker" 2>/dev/null || true
 }

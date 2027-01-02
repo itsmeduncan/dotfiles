@@ -1,7 +1,8 @@
 name: ci
 
 # Two tiers:
-# - tier1 (lint): always cheap; bash -n, shellcheck, shfmt, prettier check, json/yaml validation, gitleaks
+# - tier1 (lint + Linux smoke): always cheap; bash -n, shellcheck, shfmt, prettier
+#   check, json/yaml validation, gitleaks, and install-phase behavior tests.
 # - tier2 (install): expensive; runs ./install.sh end-to-end on a clean macos-latest runner.
 #                    Triggered on any pull request and on workflow_dispatch.
 
@@ -23,21 +24,27 @@ jobs:
     name: Tier-1 lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # gitleaks diffs BASE^..HEAD; needs full history.
           fetch-depth: 0
 
       - name: Install shellcheck + shfmt + zsh
-        # Same versions as .pre-commit-config.yaml, so CI and the local hook agree.
+        # Same versions as .pre-commit-config.yaml and mise.toml, so CI and the
+        # local hook agree. Verify the published release digests before use.
         run: |
           sudo apt-get update
           sudo apt-get install -y zsh
-          curl -sSfL --retry 5 --retry-all-errors https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz \
-            | tar -xJ -C /tmp
+          curl -sSfL --retry 5 --retry-all-errors -o /tmp/shellcheck.tar.xz \
+            https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
+          echo "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  /tmp/shellcheck.tar.xz" \
+            | sha256sum -c -
+          tar -xJf /tmp/shellcheck.tar.xz -C /tmp
           sudo install /tmp/shellcheck-v0.12.0/shellcheck /usr/local/bin/shellcheck
           curl -sSfL --retry 5 --retry-all-errors -o /tmp/shfmt \
             https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64
+          echo "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41  /tmp/shfmt" \
+            | sha256sum -c -
           sudo install /tmp/shfmt /usr/local/bin/shfmt
 
       - name: Shell lint (shellcheck, shfmt, zsh -n on every first-party script)
@@ -60,6 +67,9 @@ jobs:
       - name: ssh phase behaves
         run: bash lib/test-ssh.sh
 
+      - name: Install phases behave
+        run: bash lib/test-install.sh
+
       - name: .tool-versions in sync with mise.toml
         run: bin/sync-tool-versions --check
 
@@ -72,13 +82,34 @@ jobs:
             '!agents/skills/**' '!claude/skills/**' '!CHANGELOG.md'
 
       - name: Gitleaks (secret scan)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Pin to the pre-commit rev. The action's default (8.24.3) ignores
           # the [[allowlists]] table in .gitleaks.toml, so CI and local hooks
           # disagreed on the vendored skill docs.
           GITLEAKS_VERSION: 8.30.1
+
+  tier1-linux-install:
+    name: Tier-1 Linux install smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+
+      - name: Dry-run installer on Linux
+        run: ./install.sh --dry-run
+
+      - name: Minimal install and check on Linux
+        env:
+          DOTFILES_CI: "1"
+        run: |
+          ./install.sh --skip=ssh,android,mise,runtimes
+          ./install.sh --check --skip=ssh,android,mise,runtimes
 
   tier2-install:
     name: Tier-2 install (e2e on macOS)
@@ -90,7 +121,7 @@ jobs:
       github.event_name == 'pull_request' || github.event_name == 'push' ||
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Dry-run installer (catch wiring bugs cheaply)
         run: |
@@ -101,8 +132,6 @@ jobs:
         # - macos:    needs sudo for firewall; not worth the runner perms grant
         # - ssh:      interactive prompt; not portable to CI
         # - android:  10+ min SDK download; gated by directory check
-        # - runtimes: oh-my-zsh + rustup + tmux/nvim plugin sync — editor
-        #             sugar, not core dotfiles bootstrap. Brittle in CI.
         env:
           # mise's aqua backend hits api.github.com per tool resolve; without a
           # token the unauthenticated rate limit (60/hr) is exhausted in seconds.
@@ -118,7 +147,7 @@ jobs:
           GIT_CONFIG_KEY_1: url.https://github.com/.insteadOf
           GIT_CONFIG_VALUE_1: ssh://git@github.com/
         run: |
-          ./install.sh --skip=macos,ssh,android,runtimes
+          ./install.sh --skip=macos,ssh,android
 
       - name: Pi extensions behave
         # The extensions drive the real Claude hooks, so this runs where the
@@ -128,4 +157,4 @@ jobs:
 
       - name: Verify the install (--check exits 1 on any drift)
         run: |
-          ./install.sh --check --skip=macos,ssh,android,runtimes
+          ./install.sh --check --skip=macos,ssh,android

@@ -21,8 +21,11 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Vendored skill files are upstream-owned; do not rewrite their whitespace.
       - id: trailing-whitespace
+        exclude: ^(agents/skills/|claude/skills/)
       - id: end-of-file-fixer
+        exclude: ^(agents/skills/|claude/skills/)
       - id: check-merge-conflict
       - id: check-added-large-files
         args: ["--maxkb=500"]
@@ -34,6 +37,7 @@ repos:
         exclude: ^(claude/skills/.*|\.vscode/)
       - id: mixed-line-ending
         args: ["--fix=lf"]
+        exclude: ^(agents/skills/|claude/skills/)
 
   - repo: https://github.com/koalaman/shellcheck-precommit
     rev: v0.12.0

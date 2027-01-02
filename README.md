@@ -1,6 +1,6 @@
 # Dotfiles
 
-Personal dotfiles for macOS (Apple Silicon). Jump to [Keybindings](#keybindings) for every
+Personal dotfiles for macOS (Apple Silicon and Intel) and Linux. Jump to [Keybindings](#keybindings) for every
 shortcut this config defines. See [CHANGELOG.md](CHANGELOG.md) for notable changes and
 [CLAUDE.md](CLAUDE.md) for architecture and tooling rationale.
 
@@ -12,11 +12,16 @@ cd dotfiles
 ./install.sh
 ```
 
+On a new machine, follow the [new machine checklist](docs/new-machine.md) for
+the prerequisites, machine-local overlay restore, and post-install sign-ins.
+Linux needs `curl`, `git` and `zsh` first; the macOS-only phases skip cleanly.
+
 ### Flags
 
 - `--dry-run` — preview every mutating action as `[DRY] would: ...` without executing
 - `--check` — audit mode: report drift (symlinks, Brewfile, mise, macOS defaults), change nothing; exits 1 on any warning
-- `--upgrade` — update mode: upgrade Brewfile packages and mise pins, refresh `.tool-versions`, prune stale symlinks and unused packages; cannot be combined with `--check`
+- `--upgrade` — update mode: upgrade Brewfile packages and mise pins, refresh `.tool-versions` and `bootstrap-state.snapshot`, prune stale symlinks; offers cleanup of undeclared packages in a terminal; cannot be combined with `--check`
+- `--prune` — with `--upgrade`: remove undeclared packages without prompting (`brew bundle cleanup --force`, `mise prune --yes`)
 - `--skip=a,b` / `--only=a,b` — skip or isolate phases: `preflight brew symlinks mise agents runtimes android macos ssh` (`--only` and `--skip` cannot be combined)
 - `--snapshot` — write `bootstrap-state.snapshot` recording current versions of every brew/mise tool and plugin
 
@@ -28,19 +33,21 @@ The installer is idempotent and skips already-satisfied work (Brewfile check, nv
 ./install.sh --upgrade
 ```
 
-This runs `brew bundle install` without `--no-upgrade` (upgrades the Brewfile packages), `brew bundle cleanup` (prompts, then removes packages no longer in the Brewfile), `mise upgrade --bump --prune` and `mise prune --yes` (upgrades and prunes tools), and `bin/sync-tool-versions`. It also removes stale symlinks that point into the repo. Review and commit any changes to `mise.toml` and `.tool-versions`, then run `./install.sh --snapshot` to record the new state. Upgrades can restart services, such as `postgresql@18`.
+This runs `brew bundle install` without `--no-upgrade` (upgrades the Brewfile packages), `mise upgrade --bump --prune`, and `bin/sync-tool-versions`, removes stale symlinks, and refreshes `bootstrap-state.snapshot`. In a terminal it offers `brew bundle cleanup` and `mise prune`; without a terminal those steps skip, or you can pass `--prune` to run them without prompts. Review and commit the changed `mise.toml`, `.tool-versions`, `config/nvim/lazy-lock.json`, and snapshot. Upgrades can restart services, such as `postgresql@18`.
+
+`bin/check-updates` reports available mise and Brewfile upgrades without changing anything. `.github/workflows/updates.yml` runs it weekly.
 
 ### What it does
 
 `install.sh` is a thin orchestrator over phase modules in `lib/`:
 
-- **brew** — install [Homebrew](https://brew.sh) if missing, then sync the [`Brewfile`](Brewfile): a slim set of things mise can't manage (tmux, postgresql@18, watchman, zsh plugins, mosh/nmap/wget, tlrc (`tldr`), yazi, git-absorb, cocoapods) plus GUI casks (OrbStack, 1Password + CLI, Slack, Notion, Tailscale, LM Studio, gcloud-cli, KeepingYouAwake, Visual Studio Code, MesloLGS Nerd Font)
-- **symlinks** — all dotfiles to `$HOME`; config dirs (`nvim`, `yazi`, `uv`, `bat`, `opencode`) to `~/.config/`; `pnpm` to `~/Library/Preferences/`; `bin/` utilities to `~/.dotfiles/bin/`
-- **mise** — symlink [`mise.toml`](mise.toml) to `~/.config/mise/config.toml`, then install everything declared there via [mise](https://mise.jdx.dev): all language runtimes (Node, Python, Ruby, Go, Java, Bun) plus most CLI tools (neovim, eza, bat, ripgrep, fd, zoxide, fzf, delta, direnv, gh, lazygit, pre-commit, uv, pnpm, just, jq, yq, hyperfine, dust, bottom, tokei, awscli, terraform, opencode, swiftlint, atuin, pi-coding-agent)
+- **brew** (macOS) — install [Homebrew](https://brew.sh) if missing (Apple Silicon `/opt/homebrew` or Intel `/usr/local`), then sync the [`Brewfile`](Brewfile): a slim set of things mise can't manage (tmux, postgresql@18, watchman, zsh plugins, mosh/nmap/wget, tlrc (`tldr`), yazi, git-absorb, cocoapods) plus GUI casks (OrbStack, 1Password + CLI, Slack, Notion, Tailscale, LM Studio, gcloud-cli, KeepingYouAwake, Visual Studio Code, MesloLGS Nerd Font)
+- **symlinks** — all dotfiles to `$HOME`; config dirs (`nvim`, `yazi`, `uv`, `bat`, `opencode`) to `~/.config/`; `pnpm` to `~/Library/Preferences/` on macOS and `~/.config/pnpm/config.yaml` on Linux; `bin/` utilities to `~/.dotfiles/bin/`
+- **mise** — symlink [`mise.toml`](mise.toml) to `~/.config/mise/config.toml`, then install everything declared there via [mise](https://mise.jdx.dev) (pinned, checksummed macOS or Linux release): all language runtimes (Node, Python, Ruby, Go, Java, Bun) plus most CLI tools (neovim, eza, bat, ripgrep, fd, zoxide, fzf, delta, direnv, gh, lazygit, pre-commit, uv, pnpm, just, jq, yq, hyperfine, dust, bottom, tokei, awscli, terraform, opencode, swiftlint, atuin, pi-coding-agent)
 - **agents** — shared agent skills from `agents/skills/` to `~/.claude/skills`, `~/.agents/skills`, `~/.pi/agent/skills`, and `~/.omp/agent/skills`; Claude Code config to `~/.claude/`; Pi config, extensions, subagents and prompt templates to `~/.pi/agent/`; omp config, models, theme, rules, agents and the shared Pi-compatible extensions to `~/.omp/agent/`. `~/.pi/agent/AGENTS.md` and `~/.omp/agent/AGENTS.md` are links to the same `claude/CLAUDE.md` Claude Code reads, so all three harnesses run one instruction set.
-- **runtimes** — oh-my-zsh, [Rust](https://rustup.rs) via rustup, [tpm](https://github.com/tmux-plugins/tpm) + tmux plugins, Neovim plugins via lazy.nvim
-- **android** — Android SDK via Homebrew commandlinetools (only when missing)
-- **macos** — productivity defaults (key repeat, Finder, Dock; version-aware, diff-before-write), application firewall
+- **runtimes** — oh-my-zsh, [Rust](https://rustup.rs) via rustup, [tpm](https://github.com/tmux-plugins/tpm) + tmux plugins (tmux plugin sync skips when tmux is not on PATH, e.g. on Linux), Neovim plugins via lazy.nvim
+- **android** (macOS) — Android SDK via Homebrew commandlinetools (only when missing)
+- **macos** (macOS) — productivity defaults (key repeat, Finder, Dock; version-aware, diff-before-write), application firewall
 - **ssh** — generate an ed25519 key if missing (passphrase-protected by default); offer one key per git host (GitHub, GitLab, Codeberg, Bitbucket), write its `~/.ssh/config.d/git-<name>.conf`, upload it with `gh`/`glab` when logged in or copy it and open the host's SSH-keys page, then verify with `ssh -T`
 
 ## Reproducibility
@@ -66,8 +73,9 @@ The tracked `gitconfig` wires up SSH signing via 1Password's `op-ssh-sign` but l
 
 `.github/workflows/ci.yml`:
 
-- **Tier-1** (Ubuntu, every push/PR): `bin/lint-shell` (shellcheck 0.12.0, shfmt 3.15.0 and `zsh -n` over every first-party script), the sync-main and hook behavior tests, JSON validation, prettier, gitleaks secret scan, `.tool-versions` sync check
-- **Tier-2** (macOS, every pull request, every push to master, weekly, or manual `workflow_dispatch`): `./install.sh --dry-run`, then a real end-to-end install on a clean runner that fails on any warning, then `./install.sh --check` (exits 1 on drift)
+- **Tier-1** (Ubuntu, every push/PR): `bin/lint-shell` (shellcheck 0.12.0, shfmt 3.15.0 and `zsh -n` over every first-party script), the sync-main, hook, ssh, and install-phase behavior tests (`lib/test-install.sh`), JSON validation, prettier, gitleaks secret scan, `.tool-versions` sync check; plus a Linux install smoke job that runs dry-run, a minimal install, and `--check`
+- **Tier-2** (macOS, every pull request, every push to master, weekly, or manual `workflow_dispatch`): `./install.sh --dry-run`, then a real end-to-end install on a clean runner that fails on any warning (with `runtimes` included), then `./install.sh --check` (exits 1 on drift)
+- **Updates** (weekly, or manual): `.github/workflows/updates.yml` runs `bin/check-updates` and reports outdated mise pins and Brewfile entries
 
 Pre-commit hooks (`.pre-commit-config.yaml`) run the same linters locally: `pre-commit install` once, then they fire on every commit.
 
@@ -348,7 +356,9 @@ never needs `-u origin`.
 | `⌥` in the terminal           | Must reach the shell as Alt/Meta (check this in Rex's settings): that is what makes tmux's `M-1`…`M-5` and fzf's `M-c` work                                                                |
 
 Rex and yazi otherwise run on their default keymaps — neither config
-overrides any bindings.
+overrides any bindings. If Rex key bindings are added, put them in
+`config/rex/init.lua`; the symlinks phase links that file to
+`~/.config/rex/init.lua`.
 
 ---
 

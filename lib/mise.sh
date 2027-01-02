@@ -8,8 +8,10 @@
 # sigstore trust-root server needs TLS 1.3, so every attestation check failed
 # and no attested tool installed. The release build uses rustls.
 MISE_VERSION="2026.11.14"
-MISE_SHA256_ARM64="76ff289e5ef2ffdeec54ad75275795d3e05699cb74b9f2f656652d3d1ddd7d11"
-MISE_SHA256_X64="4ad598c502813f63cb9a82518f60e66f25d2c715e5bd5b949ca66323e94bd154"
+MISE_SHA256_MACOS_ARM64="76ff289e5ef2ffdeec54ad75275795d3e05699cb74b9f2f656652d3d1ddd7d11"
+MISE_SHA256_MACOS_X64="4ad598c502813f63cb9a82518f60e66f25d2c715e5bd5b949ca66323e94bd154"
+MISE_SHA256_LINUX_ARM64="6afd537b39e2b1fe6594d4448318293d7e8c85469cbb51a6a01b28a6f26fbaf5"
+MISE_SHA256_LINUX_X64="42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831"
 MISE_BIN="$HOME/.local/bin/mise"
 
 mise_run() {
@@ -37,7 +39,11 @@ mise_run() {
         fi
         would "mise install"
         if [ "${UPGRADE:-0}" = "1" ]; then
-          would "mise prune --yes (removes versions no config uses)"
+          if [ "${PRUNE:-0}" = "1" ]; then
+            would "mise prune --yes (removes versions no config uses)"
+          else
+            would "mise prune (terminal only; otherwise skipped)"
+          fi
           would "bin/sync-tool-versions"
         fi
       else
@@ -53,10 +59,20 @@ mise_run() {
           warn "mise install failed 3 times; run 'mise install' to see the failed tools"
         fi
         if [ "${UPGRADE:-0}" = "1" ]; then
-          if mise prune --yes; then
-            ok "unused mise versions pruned"
+          if [ "${PRUNE:-0}" = "1" ]; then
+            if mise prune --yes; then
+              ok "unused mise versions pruned"
+            else
+              warn "mise prune failed; run 'mise prune' to see the unused versions"
+            fi
+          elif [ -t 0 ]; then
+            if mise prune; then
+              ok "unused mise versions pruned"
+            else
+              log "mise prune skipped or declined"
+            fi
           else
-            warn "mise prune failed; run 'mise prune' to see the unused versions"
+            log "mise prune skipped: no terminal. Rerun in a terminal, or use --prune to remove unused versions without prompting."
           fi
           if "$DOTFILES_DIR/bin/sync-tool-versions"; then
             ok ".tool-versions refreshed from mise.toml"
@@ -93,16 +109,30 @@ _mise_binary() {
     would "install mise $MISE_VERSION (release build) to $MISE_BIN"
     return 1
   fi
-  local arch sha
+  local os arch sha
+  case "$(uname -s)" in
+    Darwin) os=macos ;;
+    Linux) os=linux ;;
+    *)
+      warn "no pinned mise build for $(uname -s); install mise $MISE_VERSION by hand"
+      return 1
+      ;;
+  esac
   case "$(uname -m)" in
-    arm64) arch=arm64 sha=$MISE_SHA256_ARM64 ;;
-    x86_64) arch=x64 sha=$MISE_SHA256_X64 ;;
+    arm64 | aarch64)
+      arch=arm64
+      if [ "$os" = macos ]; then sha=$MISE_SHA256_MACOS_ARM64; else sha=$MISE_SHA256_LINUX_ARM64; fi
+      ;;
+    x86_64 | amd64)
+      arch=x64
+      if [ "$os" = macos ]; then sha=$MISE_SHA256_MACOS_X64; else sha=$MISE_SHA256_LINUX_X64; fi
+      ;;
     *)
       warn "no pinned mise build for $(uname -m); install mise $MISE_VERSION by hand"
       return 1
       ;;
   esac
-  local tarball="mise-v$MISE_VERSION-macos-$arch.tar.gz" tmp
+  local tarball="mise-v$MISE_VERSION-$os-$arch.tar.gz" tmp
   tmp=$(mktemp -d)
   log "Installing mise $MISE_VERSION (release build)..."
   if ! curl -fsSL --retry 3 -o "$tmp/$tarball" \
@@ -111,7 +141,7 @@ _mise_binary() {
     rm -rf "$tmp"
     return 1
   fi
-  if [ "$(shasum -a 256 "$tmp/$tarball" | awk '{print $1}')" != "$sha" ]; then
+  if [ "$(sha256_of "$tmp/$tarball")" != "$sha" ]; then
     warn "mise $MISE_VERSION checksum mismatch; refusing to install it"
     rm -rf "$tmp"
     return 1
