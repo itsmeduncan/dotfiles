@@ -1,0 +1,28 @@
+# omp model and provider overrides — symlinked to ~/.omp/agent/models.yml by
+# install.sh.
+#
+# The Anthropic key resolves from 1Password at runtime (`!command` runs in the
+# shell and uses trimmed stdout), so no credential is tracked. Private LAN
+# providers (see ~/.omp/agent/models.local.json, registered by
+# pi/extensions/local-providers.ts) stay machine-local and untracked.
+providers:
+  anthropic:
+    apiKey: "!op read --account my.1password.com 'op://Private/Anthropic API/credential'"
+  lmstudio:
+    type: lm-studio
+    baseUrl: http://localhost:1234/v1
+    api: openai-completions
+    apiKey: lmstudio
+    discovery:
+      type: lm-studio
+    models:
+      - id: gemma-4-31b-it-mlx
+        name: Gemma-4-31B-IT (M5 Max)
+        contextWindow: 128000
+        maxTokens: 16384
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+      - id: qwen3-coder-next-mlx
+        name: Qwen3-Coder-Next 6-bit (M5 Max, flagship coder)
+        contextWindow: 262144
+        maxTokens: 16384
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }

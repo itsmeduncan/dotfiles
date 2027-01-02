@@ -1,5 +1,10 @@
 ---
+description: Python conventions — uv, ruff, pyright, pytest.
 paths:
+  - "**/*.py"
+  - "**/pyproject.toml"
+  - "**/requirements*.txt"
+globs:
   - "**/*.py"
   - "**/pyproject.toml"
   - "**/requirements*.txt"

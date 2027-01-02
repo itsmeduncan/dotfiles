@@ -1,5 +1,9 @@
 ---
+description: Terraform conventions — mise exec, terraform fmt, pinned providers.
 paths:
+  - "**/*.tf"
+  - "**/*.tfvars"
+globs:
   - "**/*.tf"
   - "**/*.tfvars"
 ---

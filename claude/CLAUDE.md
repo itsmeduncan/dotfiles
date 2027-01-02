@@ -27,7 +27,7 @@ Personal coding preferences that apply to all projects.
 
 ## Working Style
 
-Every project's memory relearned these rules after dg corrected them. They apply everywhere. This file is loaded by every harness — Claude Code as `~/.claude/CLAUDE.md`, Pi as `~/.pi/agent/AGENTS.md` — and `~/.codex/AGENTS.md` carries the same section; change them together.
+Every project's memory relearned these rules after dg corrected them. They apply everywhere. This file is loaded by every harness — Claude Code as `~/.claude/CLAUDE.md`, Pi as `~/.pi/agent/AGENTS.md`, omp as `~/.omp/agent/AGENTS.md` — and `~/.codex/AGENTS.md` carries the same section; change them together.
 
 - **Finish directed work.** When dg names the work (a task, a queue, a fix), carry it to done. No "should I continue?", no option menus mid-task, no interim checkpoints; report once at the end. Confirming scope before setting up or installing something on this machine is the one exception.
 - **Stop only at a real gate:** a decision only dg can make, an irreversible action outside the directive, or an external blocker. Ask with `AskUserQuestion`, batch the questions, and keep working on everything else meanwhile.
@@ -69,6 +69,8 @@ Every project's memory relearned these rules after dg corrected them. They apply
   - Use vertical lists for complex steps.
   - Keep each paragraph to one topic. Use 6 sentences or fewer.
   - The only exception is when the user explicitly asks for a different format or a long-form artifact.
+- **Use the minimum words.** Answer first. Use one short paragraph or a short list. Use headings only for three or more topics. Do not write a preamble, a recap, or a closing line. Do not paste code unless asked. Cite `path:line`. Give each check result on one line.
+- **Do not narrate.** Do not describe tool calls or steps. Report only the result.
 - Be direct. Skip preamble.
 - **Never suggest clearing or a fresh session.** Do not recommend `/clear`, a new session, or a handoff "to save context," even when a context-guard hook fires. dg decides when to clear. Do not mention context cost.
 - **Never guess a cause you can check.** When a log, a state file, or a command can tell you why something failed, read it before you assert, theorize, or ask. Do not hand dg a theory, a stale reading, or an action that may not exist. Diagnose from the source, then act. After two failed attempts at a fix, go read the actual logs, not a third guess.
@@ -106,6 +108,6 @@ Persistent notes live in `~/notes/` — an Obsidian-style markdown vault edited 
 ## Machine-local instructions
 
 Instructions that name private hosts, projects or services live outside this
-public repo, in an untracked file on each machine. Claude Code loads it here:
+public repo, in an untracked file on each machine. Claude Code and omp load it here:
 
 @~/.config/dotfiles-local/claude/CLAUDE.md

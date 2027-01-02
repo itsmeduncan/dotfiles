@@ -1,5 +1,13 @@
 ---
+description: TypeScript/Node conventions — pnpm, prettier, eslint.
 paths:
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.js"
+  - "**/*.jsx"
+  - "**/package.json"
+  - "**/tsconfig.json"
+globs:
   - "**/*.ts"
   - "**/*.tsx"
   - "**/*.js"

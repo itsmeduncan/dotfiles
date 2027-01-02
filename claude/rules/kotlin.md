@@ -1,5 +1,11 @@
 ---
+description: Kotlin/Android conventions — Jetpack Compose, ktlint, Gradle.
 paths:
+  - "**/*.kt"
+  - "**/*.kts"
+  - "**/build.gradle*"
+  - "**/settings.gradle*"
+globs:
   - "**/*.kt"
   - "**/*.kts"
   - "**/build.gradle*"

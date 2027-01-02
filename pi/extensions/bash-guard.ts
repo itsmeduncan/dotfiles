@@ -31,7 +31,16 @@ const HOOK = "bash-guard.sh";
 const TIMEOUT_MS = 5000;
 
 /** Tools that take a path rather than a command line. */
-const PATH_TOOLS = new Set(["read", "grep", "find", "ls", "edit", "write"]);
+const PATH_TOOLS: Record<string, true> = {
+	read: true,
+	grep: true,
+	find: true,
+	glob: true,
+	ast_grep: true,
+	ls: true,
+	edit: true,
+	write: true,
+};
 
 /**
  * Substrings that could name a secret store the hook protects. Only used to
@@ -42,6 +51,11 @@ const RISKY = [
 	".bootstrap/env",
 	".pi/agent/auth",
 	".pi/agent/mcp",
+	".omp/agent/agent.db",
+	".omp/agent/mcp.json",
+	".omp/agent/secrets.yml",
+	".omp/agent/models.local.json",
+	".omp/profiles/",
 	".config/gh/hosts",
 	".netrc",
 	".aws/credentials",
@@ -112,7 +126,7 @@ export default function bashGuardExtension(pi: ExtensionAPI) {
 			return;
 		}
 
-		if (!PATH_TOOLS.has(name)) return;
+		if (!PATH_TOOLS[name]) return;
 		const filePath = inputPath(event.input);
 		if (!filePath) return;
 		if (!RISKY.some((needle) => filePath.includes(needle))) return;

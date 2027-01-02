@@ -91,6 +91,10 @@
       "Read(~/.bootstrap/**)",
       "Read(~/.pi/agent/auth.json)",
       "Read(~/.pi/agent/mcp.json)",
+      "Read(~/.omp/agent/agent.db)",
+      "Read(~/.omp/agent/mcp.json)",
+      "Read(~/.omp/agent/secrets.yml)",
+      "Read(~/.omp/agent/models.local.json)",
       "Read(~/.claude.json)",
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/.netrc)",
@@ -123,6 +127,16 @@
             "type": "command",
             "command": "[ -f \"$HOME/.claude/hooks/herdr-agent-state.sh\" ] && sh \"$HOME/.claude/hooks/herdr-agent-state.sh\" session || true",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
           }
         ]
       }
@@ -160,6 +174,17 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -169,6 +194,16 @@
             "type": "command",
             "command": "sh ~/.claude/hooks/memory-capture.sh",
             "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
           }
         ]
       }

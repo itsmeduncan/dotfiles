@@ -1,5 +1,11 @@
 ---
+description: Swift/iOS conventions — SwiftUI, swiftlint, swiftformat.
 paths:
+  - "**/*.swift"
+  - "**/Package.swift"
+  - "**/*.xcodeproj/**"
+  - "**/*.xcworkspace/**"
+globs:
   - "**/*.swift"
   - "**/Package.swift"
   - "**/*.xcodeproj/**"

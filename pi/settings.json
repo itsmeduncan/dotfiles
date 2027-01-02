@@ -1,9 +1,11 @@
 {
-  "lastChangelogVersion": "0.80.10",
-  "defaultProvider": "lmstudio",
-  "defaultModel": "qwen3-coder-next-mlx",
+  "lastChangelogVersion": "1.12.0",
+  "defaultProvider": "openrouter",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1017:tee",
   "theme": "jellybeans-oled",
   "defaultThinkingLevel": "high",
+  "quietStartup": true,
+  "hideThinkingBlock": true,
   "packages": [
     "npm:@hypabolic/pi-hypa",
     "npm:context-mode",
@@ -21,5 +23,36 @@
     "reserveTokens": 32000,
     "keepRecentTokens": 40000
   },
-  "defaultTools": ["+codemode"]
+  "defaultTools": ["+codemode"],
+  "subagents": {
+    "defaultModel": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+    "defaultThinking": "medium",
+    "agentOverrides": {
+      "review": {
+        "model": "openrouter/anthropic/claude-sonnet-5.6",
+        "thinking": "high"
+      },
+      "reviewer": {
+        "model": "openrouter/anthropic/claude-sonnet-5.6",
+        "thinking": "high"
+      },
+      "oracle": {
+        "model": "openrouter/anthropic/claude-sonnet-5.6",
+        "thinking": "high"
+      },
+      "scout": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash",
+        "thinking": "low"
+      },
+      "pr": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash",
+        "thinking": "low"
+      }
+    }
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.71.0",
+    "{\"source\":\"npm:@qraxiss/pi-gemini-auth\",\"scope\":\"user\"}": "0.5.1",
+    "{\"source\":\"npm:pi-prompt-template-model\",\"scope\":\"user\"}": "0.12.3"
+  }
 }

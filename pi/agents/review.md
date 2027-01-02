@@ -2,6 +2,8 @@
 name: review
 description: Review code changes for bugs, security issues, and quality (read-only)
 tools: read, grep, find, ls, bash
+thinking: high
+memory: false
 systemPromptMode: replace
 inheritProjectContext: true
 inheritSkills: false

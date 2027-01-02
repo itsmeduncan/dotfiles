@@ -2,6 +2,7 @@
 name: scaffold
 description: Bootstrap a new project with best-practice structure
 tools: read, grep, find, ls, bash, edit, write
+thinking: medium
 systemPromptMode: replace
 inheritProjectContext: true
 inheritSkills: false

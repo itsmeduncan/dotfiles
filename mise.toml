@@ -10,29 +10,29 @@
 
 [tools]
 # Language runtimes
-node    = "26.12.1"
-python  = "3.14.8"
-ruby    = "4.0.9"
-go      = "1.27.3"
-java    = "temurin-17.0.21+9"
-bun     = "1.4.4"
+node    = "26.15.1"
+python  = "3.15.3"
+ruby    = "4.0.10"
+go      = "1.27.5"
+java    = "temurin-17.0.21.1"
+bun     = "1.5.0"
 
 # Editors
-neovim  = "0.12.6"
+neovim  = "0.13.0"
 
 # Modern CLI replacements
 eza     = "0.23.5"
-bat     = "0.26.1"
-ripgrep = "15.2.0"
-fd      = "10.5.0"
-zoxide  = "0.10.0"
-fzf     = "0.74.5"
-delta   = "0.20.1"
+bat     = "0.27.0"
+ripgrep = "16.0.0"
+fd      = "10.5.2"
+zoxide  = "0.11.0"
+fzf     = "0.76.0"
+delta   = "0.25.0"
 direnv  = "2.38.2"
 
 # Git / GitHub
-gh      = "2.103.2"
-lazygit = "0.66.2"
+gh      = "2.108.0"
+lazygit = "0.68.0"
 pre-commit = "4.7.0"
 
 # Linters and secret scanning. The versions are the ones CI pins in
@@ -44,36 +44,36 @@ shfmt      = "3.13.0"
 gitleaks   = "8.30.0"
 
 # Package managers / build tooling
-uv      = "0.13.5"
-pnpm    = "12.15.0"
-just    = "1.59.0"
+uv      = "0.14.0"
+pnpm    = "12.30.1"
+just    = "1.60.0"
 
 # Data tools
 jq      = "1.8.2"
-yq      = "4.54.1"
+yq      = "4.55.1"
 
 # Docs / markdown
-glow    = "3.0.0" # terminal markdown renderer (aqua:charmbracelet/glow)
+glow    = "3.1.0" # terminal markdown renderer (aqua:charmbracelet/glow)
 
 # Performance / inspection
 hyperfine = "2.0.0"
-dust    = "1.2.6"
-bottom  = "0.14.9"
+dust    = "1.2.8"
+bottom  = "0.15.0"
 tokei   = "15.0.0"
 
 # Cloud & infra
-awscli    = { version = "2.38.5", symlink_bins = "true" }
-terraform = "1.17.0"
+awscli    = { version = "2.44.7", symlink_bins = "true" }
+terraform = "1.17.3"
 
 # AI / agents
-opencode  = "1.18.34"
+opencode  = "2.6.7"
 "npm:@mariozechner/pi-coding-agent" = "0.73.1"
 
 # Mobile
 swiftlint = "0.65.1"
 
 # Shell history
-atuin   = "18.24.2"
+atuin   = "18.29.0"
 
 [settings]
 # Supply chain: like the 7-day gate for npm/pnpm/uv/bun, never install a tool

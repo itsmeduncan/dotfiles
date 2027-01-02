@@ -70,6 +70,8 @@ done
 # Secret stores: the settings deny list covers Read(), which a Bash call skips.
 for c in "cat ~/.ssh/id_ed25519" "head -3 \$HOME/.bootstrap/env.sh" \
   "jq . ~/.pi/agent/auth.json" "cat ~/.pi/agent/mcp.json" \
+  "cat ~/.omp/agent/agent.db" "jq . ~/.omp/agent/mcp.json" \
+  "cat ~/.omp/agent/secrets.yml" "cat ~/.omp/agent/models.local.json" \
   "rg -n token ~/.netrc" "cat ~/.aws/credentials" "bat ~/.docker/config.json" \
   "cat ~/.config/gh/hosts.yml" "cat .env" "cat ./.env.local" \
   "cat ~/.claude.json"; do

@@ -1,0 +1,52 @@
+# omp (oh-my-pi) user settings — symlinked to ~/.omp/agent/config.yml by install.sh.
+#
+# omp rewrites this file when settings change (via /settings, omp config set),
+# so edits made in the app land here. Machine-local state and secrets stay in
+# the same directory and are never tracked (see CLAUDE.md).
+modelRoles:
+  # Default session, worker and fallback model (cheap, strong tool use).
+  default: openrouter/deepseek/deepseek-v4.1-flash-1214:high
+  task: openrouter/deepseek/deepseek-v4.1-flash-1214:high
+  # Fast/cheap tier: scout, sonic, compaction, memory consolidation.
+  smol: openrouter/deepseek/deepseek-v4.1-flash:low
+  # Titles, predictions, step summaries.
+  tiny: openrouter/qwen/qwen3.7-flash:low
+  # Deep tier: reviewer, debug, plan mode.
+  slow: openrouter/anthropic/claude-sonnet-5.6:high
+  plan: openrouter/anthropic/claude-sonnet-5.6:high
+symbolPreset: nerd
+# No preset personality block; style comes from the shared claude/CLAUDE.md.
+personality: none
+hideThinkingBlock: true
+composer:
+  shape: band
+theme:
+  dark: jellybeans-oled
+  light: light
+display:
+  toolActivity: concise
+startup:
+  quiet: true
+tools:
+  intentTracing: false
+# Project-scoped summaries/lessons across sessions, plus learn/manage_skill.
+memory:
+  backend: local
+autolearn:
+  enabled: true
+task:
+  eager: preferred
+  enableEffort: true
+  perCallModel: on
+  showResolvedModelBadge: true
+  # Route custom agents to the tier that fits the job.
+  agentModelOverrides:
+    debug: "@slow"
+    review: "@slow"
+    security-reviewer: "@slow"
+    pr: "@smol"
+    test: "@default"
+    scaffold: "@default"
+update:
+  auto: true
+setupVersion: 3
