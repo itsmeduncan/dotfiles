@@ -2,7 +2,7 @@
 # Runtimes only — most CLI tools in mise.toml have no asdf plugin equivalent.
 node     26.15.1
 python   3.15.3
-ruby     4.0.10
+ruby     4.1.0
 go       1.27.5
 java     temurin-17.0.21.1
 bun      1.5.0

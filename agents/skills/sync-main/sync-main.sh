@@ -370,7 +370,7 @@ clean_branches() {
     # Skip a branch checked out in a linked worktree (judged above) or still
     # checked out in the main checkout (its checkout of $main failed). A dry
     # run only pretends to switch, so it judges the main checkout's branch.
-    [ -n "$wtpath" ] && { [ "$wtpath" != "$top" ] || ((!dry_run)); } && continue
+    [ -n "$wtpath" ] && { [ "$wtpath" != "$top" ] || ((! dry_run)); } && continue
     case "$br" in main | master | "$main") continue ;; esac
     if release_branch "$br"; then
       kept+=("branch $br: a release branch, never touched")
