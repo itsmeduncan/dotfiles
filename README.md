@@ -66,7 +66,7 @@ The tracked `gitconfig` wires up SSH signing via 1Password's `op-ssh-sign` but l
 
 `.github/workflows/ci.yml`:
 
-- **Tier-1** (Ubuntu, every push/PR): `bin/lint-shell` (shellcheck 0.11.0, shfmt 3.13.0 and `zsh -n` over every first-party script), the sync-main and hook behavior tests, JSON validation, prettier, gitleaks secret scan, `.tool-versions` sync check
+- **Tier-1** (Ubuntu, every push/PR): `bin/lint-shell` (shellcheck 0.12.0, shfmt 3.15.0 and `zsh -n` over every first-party script), the sync-main and hook behavior tests, JSON validation, prettier, gitleaks secret scan, `.tool-versions` sync check
 - **Tier-2** (macOS, every pull request, every push to master, weekly, or manual `workflow_dispatch`): `./install.sh --dry-run`, then a real end-to-end install on a clean runner that fails on any warning, then `./install.sh --check` (exits 1 on drift)
 
 Pre-commit hooks (`.pre-commit-config.yaml`) run the same linters locally: `pre-commit install` once, then they fire on every commit.

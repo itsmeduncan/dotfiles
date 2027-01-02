@@ -33,11 +33,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y zsh
-          curl -sSfL --retry 5 --retry-all-errors https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
+          curl -sSfL --retry 5 --retry-all-errors https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz \
             | tar -xJ -C /tmp
-          sudo install /tmp/shellcheck-v0.11.0/shellcheck /usr/local/bin/shellcheck
+          sudo install /tmp/shellcheck-v0.12.0/shellcheck /usr/local/bin/shellcheck
           curl -sSfL --retry 5 --retry-all-errors -o /tmp/shfmt \
-            https://github.com/mvdan/sh/releases/download/v3.13.0/shfmt_v3.13.0_linux_amd64
+            https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64
           sudo install /tmp/shfmt /usr/local/bin/shfmt
 
       - name: Shell lint (shellcheck, shfmt, zsh -n on every first-party script)
@@ -78,7 +78,7 @@ jobs:
           # Pin to the pre-commit rev. The action's default (8.24.3) ignores
           # the [[allowlists]] table in .gitleaks.toml, so CI and local hooks
           # disagreed on the vendored skill docs.
-          GITLEAKS_VERSION: 8.30.0
+          GITLEAKS_VERSION: 8.30.1
 
   tier2-install:
     name: Tier-2 install (e2e on macOS)
